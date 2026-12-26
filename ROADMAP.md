@@ -1,0 +1,40 @@
+# SENTINEL roadmap
+
+All primary milestones are **PLANNED**; none is accepted. M0.1 design is specified but not accepted. M0.1-A and M0.1-B are bounded substeps of M0.1 and do not increase the 30-primary-milestone count. Dependencies below follow the approved phase sequence and qualification gates.
+
+| Phase | Milestone | Planned deliverable / acceptance focus | Dependency / gate |
+|---|---|---|---|
+| P0 Foundation | M0.1 | Documentation/repository baseline, preserved decisions, exact catalogue and traceability, roadmap. A: docs-only provisional baseline; B: source reconciliation and audit. | M0.1-A review; M0.1-B DOC-001 closure |
+| P0 | M0.2 | Hardware/compatibility inventory; verify resources, virtualization, candidates, profiles | M0.1; QF-01, QF-12 |
+| P0 | M0.3 | Core technology proofs: Java, Python, React, PostgreSQL, provider | M0.2; QF-02, QF-03 |
+| P0 | M0.4 | Feasibility spikes: REG, identity, telemetry, replay, isolation/research separation; assign blockers | M0.2/M0.3; QF-04/05/06 |
+| P1 Control Plane | M1.1 | Modular skeleton, versioned contracts, independent build/start | M0.3; QF-02 |
+| P1 | M1.2 | PostgreSQL migrations, restricted credentials, durable operations and identity | M1.1; QF-09 |
+| P1 | M1.3 | Identity, scoped authorization/audit, denial checks | M0.4/M1.1; QF-05 |
+| P1 | M1.4 | Functional authenticated workspace shell and operation status | M1.1–M1.3 |
+| P2 System intelligence | M2.1 | Registry and environment/versioned topology | M1.4 |
+| P2 | M2.2 | Scoped metrics/logs/traces and provenance/artifacts | M2.1; QF-06 |
+| P2 | M2.3 | Healthy baselines and frozen replay semantics | M2.2; QF-10 |
+| P2 | M2.4 | Manual incident, bounded typed diagnostics, initial deterministic/memory-free methods | M2.2/M2.3 |
+| P3 Experiment orchestration | M3.1 | Plan revision, validation, approval, stable identities | M1.3/M2.1 |
+| P3 | M3.2 | Deterministic executor simulation, unauthorized denials, abort/cleanup state | M3.1 |
+| P3 | M3.3 | Isolated lab/Chaos Mesh adapters; gated before live activation | M3.2; QF-07/08 |
+| P3 | M3.4 | Verified capture, controls, cleanup/recovery, evidence | M3.3; QF-09 |
+| P4 REG/AI | M4.1 | Eight-part experience, relations, provenance, review, supersession | M0.4/M2.2; QF-04 |
+| P4 | M4.2 | Hybrid retrieval and equivalent flat matched access | M4.1; QF-03 |
+| P4 | M4.3 | Applicability, negative transfer, contradictions | M4.1/M4.2 |
+| P4 | M4.4 | Competing predictions, current evidence, abstention | M2.4/M4.2 |
+| P4 | M4.5 | Complete bidirectional workflow; engineer-owned remediation/validation | M3.4/M4.3/M4.4 |
+| P5 Research/MVP | M5.1 | Evaluator, B0–B7/S1, protected labels, scoring/leakage | M4.5; QF-11 |
+| P5 | M5.2 | Qualified dataset acquisition/challenges, verified truth, exclusions | M3.4/M5.1 |
+| P5 | M5.3 | Independent pilot, model/config/partition/protocol freeze, sample sizing | M0.2/M5.1/M5.2; QF-03/12 |
+| P5 | M5.4 | Held-out/reverse-transfer comparison, honest outcomes, artifacts | M5.3 |
+| P5 | M5.5 | Research MVP acceptance: 44 P0, one testbed, bidirectional workflow, valid matched evaluation, safety | M5.4; Release A gate |
+| P6 Prototype | M6.1 | FR-04/08/09 corrections, alerts, anomaly | M5.5 |
+| P6 | M6.2 | FR-17/26/27 prioritization, interactive investigation, correlation | M5.5 |
+| P6 | M6.3 | FR-47/48/50 dashboards, graph visualization, export | M5.5 |
+| P6 | M6.4 | Independent second application, full P0/P1 acceptance, operational/NFR hardening | M6.1–M6.3; Release B gate |
+
+Provisional effort only: MVP 475–775 active hours; prototype cumulative 655–1,095 hours, excluding unattended batch runtime. These are not promises and depend on qualification. No arbitrary calendar deadlines. Future release tags are proposals only and have not been created: v0.1.0-foundation, v0.2.0-evidence, v0.3.0-closed-loop, v0.5.0-research-mvp, v1.0.0-prototype.
+
+Milestone flow: PLANNED → DESIGN_REVIEWED → IMPLEMENTATION_APPROVED → IN_PROGRESS → VERIFIED → ACCEPTANCE_REVIEW → ACCEPTED, with BLOCKED, CHANGES_REQUESTED, or DEFERRED as possible states. M0.1 parent acceptance requires owner review of both A and B; no self-acceptance. M0.2 and feature work do not begin as part of M0.1-A.
