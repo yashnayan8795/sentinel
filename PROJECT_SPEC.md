@@ -24,7 +24,7 @@ Initial intervention families are targeted bounded network latency, service unav
 
 ## Requirements and current status
 
-There are 56 FR identities (44 P0, 9 P1, 3 P2) and 18 NFR categories. Full original FR descriptions are unavailable; all are SOURCE_TEXT_PENDING, including those with later-confirmed capability summaries. NFR categories and summarized intent are confirmed, but exact original wording and numerical targets are not available. DOC-001 blocks M0.1 acceptance and subsequent feature implementation pending the original catalogue or owner-approved reconciliation.
+There are 56 FR identities (44 P0, 9 P1, 3 P2) and 18 NFR categories. The owner-approved Option B catalogue revision `0.1-review` is preserved as a historical input. Its proposed per-ID bindings conflict with capability mappings supplied in the current Phase 0 prompt, so the replacement catalogue and DOC-001 traceability resolution are under owner review. Original FR descriptions remain SOURCE_TEXT_PENDING (not recovered); NFR category names are confirmed and exact original NFR wording remains SOURCE_TEXT_PENDING (not recovered). Numeric performance and workload targets remain pending measured qualification. Parent M0.1 remains NOT ACCEPTED, and feature implementation stays gated.
 
 ## Operating constraints
 

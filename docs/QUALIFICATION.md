@@ -40,6 +40,8 @@ Use staged development, replay, capture, and resumable sequential benchmark prof
 | FC-009 | Additional related work before novelty/publication; RV-001 targeted review done | OPEN |
 | FC-010 | Sustainable weekly development capacity | PENDING |
 | FC-011 | Redistribution/licensing conditions before public release | PENDING |
-| DOC-001 | Original full requirement definitions and individual traceability; blocks M0.1 acceptance and subsequent feature implementation | OPEN |
+| DOC-001 | Original full requirement definitions were not recovered. Prior replacement bindings conflict with mappings supplied in the current Phase 0 prompt; reconciled catalogue and owner review pending | RECONCILIATION_REVIEW / OWNER_APPROVAL_PENDING |
 
 No model version, performance target, sample size, provider cost, or research novelty is qualified by this baseline.
+
+DOC-001 is a documentation traceability gate, separate from technical qualification. The prior replacement resolution is reopened for reconciliation against the current prompt mappings. This does not change any QF status, recover original source wording, or accept parent M0.1. Owner review remains required.

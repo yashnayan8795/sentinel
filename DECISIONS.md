@@ -2,6 +2,10 @@
 
 Entries are a compact approved-intent transcription from the supplied handoff, not a verbatim transcript. Preserve exact original approval text where available. No dates or supersessions are inferred.
 
+## Source provenance for the M0.1 requirements replacement
+
+The owner explicitly approved the Option B replacement catalogue, revision `0.1-review`, SHA-256 `e20d9a9536ba51fc4c3fedf8f77599856bc022eacb941bec96b2b14cce33b304`, and authorized M0.1-B in a conversation message dated 27 December 2026. This provenance does not add, delete, or supersede a decision. Original Stage 3/5 requirement wording remains unrecovered; see [the approved replacement inventory](docs/PRODUCT_REQUIREMENTS.md) and [traceability matrix](docs/traceability/REQUIREMENTS_MATRIX.md).
+
 ## 5. Approved decision register (compact approved-intent transcription)
 
 Status: all identifiers below approved. Exact original approval text, where accessible, takes precedence over this compact transcription. No decisions are superseded silently. D-105–D-120 include subsequent accepted HP Pavilion refinements.
