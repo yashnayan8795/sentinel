@@ -1,0 +1,52 @@
+package org.sentinel.qualification;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/v1/bridge")
+public class PythonBridgeController {
+    public record DiagnosticRequest(String summary) {}
+    public record DiagnosticResponse(String status, String summary) {}
+
+    private final RestClient python;
+
+    public PythonBridgeController(@Value("${proof.python.base-url:http://127.0.0.1:18081}") String baseUrl) {
+        HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(1)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
+        factory.setReadTimeout(Duration.ofSeconds(2));
+        this.python = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+    }
+
+    @PostMapping
+    public DiagnosticResponse forward(@RequestBody DiagnosticRequest request) {
+        try {
+            DiagnosticResponse response = python.post().uri("/api/v1/diagnostics")
+                    .body(Map.of("summary", request.summary()))
+                    .retrieve().body(DiagnosticResponse.class);
+            if (response == null || !"stubbed".equals(response.status())
+                    || response.summary() == null || response.summary().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Qualification runtime returned an invalid response");
+            }
+            return response;
+        } catch (ResponseStatusException exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Qualification runtime unavailable or response invalid");
+        }
+    }
+}
