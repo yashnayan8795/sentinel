@@ -11,20 +11,36 @@ export function App() {
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 3000);
-    fetch("/actuator/health", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Health endpoint returned ${response.status}`);
-        const payload: unknown = await response.json();
-        if (
-          typeof payload !== "object" ||
-          payload === null ||
-          !("status" in payload) ||
-          typeof payload.status !== "string"
-        ) throw new Error("Health response did not match the expected contract");
-        setState({ kind: "success", status: payload.status, summary: "Java API responded" });
-      })
-      .catch(() => setState({ kind: "error", message: "Qualification API is unavailable or returned an invalid response." }))
-      .finally(() => window.clearTimeout(timeout));
+    async function loadBrowserJourney() {
+      try {
+        const health = await fetch("/actuator/health", { signal: controller.signal });
+        if (!health.ok) throw new Error("Health request failed");
+        const healthPayload: unknown = await health.json();
+        if (typeof healthPayload !== "object" || healthPayload === null ||
+          !("status" in healthPayload) || healthPayload.status !== "UP") {
+          throw new Error("Health response did not match the expected contract");
+        }
+        const bridge = await fetch("/api/v1/bridge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ summary: "synthetic browser integration check" }),
+          signal: controller.signal,
+        });
+        if (!bridge.ok) throw new Error("Bridge request failed");
+        const bridgePayload: unknown = await bridge.json();
+        if (typeof bridgePayload !== "object" || bridgePayload === null ||
+          !("status" in bridgePayload) || bridgePayload.status !== "stubbed" ||
+          !("summary" in bridgePayload) || bridgePayload.summary !== "synthetic browser integration check") {
+          throw new Error("Bridge response did not match the expected contract");
+        }
+        setState({ kind: "success", status: "UP", summary: "Browser → Java → Python responded" });
+      } catch {
+        setState({ kind: "error", message: "Qualification API is unavailable or returned an invalid response." });
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+    void loadBrowserJourney();
     return () => {
       window.clearTimeout(timeout);
       controller.abort();

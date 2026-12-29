@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from threading import BoundedSemaphore
 
 from provider import (
     DiagnosticRequest as ModelDiagnosticRequest,
@@ -11,6 +12,7 @@ from provider import (
 )
 
 app = FastAPI(title="SENTINEL M0.3 Python proof", version="1.0.0")
+_inference_gate = BoundedSemaphore(value=1)
 
 
 class DiagnosticRequest(BaseModel):
@@ -36,8 +38,11 @@ def diagnose(request: DiagnosticRequest) -> DiagnosticResponse:
 
 @app.post("/api/v1/model-diagnostics", response_model=ModelDiagnosticResponse)
 def model_diagnose(request: ModelDiagnosticRequest) -> ModelDiagnosticResponse:
-    provider = OllamaProvider()
+    if not _inference_gate.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="model inference capacity is busy")
+    provider: OllamaProvider | None = None
     try:
+        provider = OllamaProvider()
         return provider.diagnose(request)
     except ProviderTimeout as exc:
         raise HTTPException(status_code=504, detail="model provider timed out") from exc
@@ -46,4 +51,8 @@ def model_diagnose(request: ModelDiagnosticRequest) -> ModelDiagnosticResponse:
     except ProviderMalformedResponse as exc:
         raise HTTPException(status_code=502, detail="model provider returned invalid output") from exc
     finally:
-        provider.close()
+        try:
+            if provider is not None:
+                provider.close()
+        finally:
+            _inference_gate.release()

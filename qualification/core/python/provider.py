@@ -7,7 +7,7 @@ import os
 from typing import Annotated, Literal
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 
 class DiagnosticRequest(BaseModel):
@@ -15,19 +15,54 @@ class DiagnosticRequest(BaseModel):
     summary: str = Field(min_length=1, max_length=400)
     evidence: list[str] = Field(default_factory=list, max_length=6)
 
+    @field_validator("evidence")
+    @classmethod
+    def validate_evidence_items(cls, values: list[str]) -> list[str]:
+        if any(not item.strip() for item in values):
+            raise ValueError("evidence items must not be blank")
+        if any(len(item) > 512 for item in values):
+            raise ValueError("each evidence item is limited to 512 characters")
+        return values
+
+    @model_validator(mode="after")
+    def validate_total_budget(self) -> "DiagnosticRequest":
+        if sum(len(item) for item in self.evidence) > 2048:
+            raise ValueError("total evidence is limited to 2048 characters")
+        return self
+
 
 class Finding(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
     category: Literal["observation", "hypothesis", "unknown"]
     statement: str = Field(min_length=1, max_length=300)
     evidence_indices: list[int] = Field(default_factory=list, max_length=6)
 
+    @field_validator("statement")
+    @classmethod
+    def statement_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("statement must not be blank")
+        return value
+
 
 class DiagnosticResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
     status: Literal["complete"]
     findings: list[Finding] = Field(min_length=1, max_length=5)
     limitations: Annotated[str, Field(min_length=1, max_length=300)]
+
+    @field_validator("limitations")
+    @classmethod
+    def limitations_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("limitations must not be blank")
+        return value
+
+    @model_validator(mode="after")
+    def observations_require_evidence(self) -> "DiagnosticResponse":
+        if any(f.category == "observation" and not f.evidence_indices for f in self.findings):
+            raise ValueError("observations must reference evidence")
+        return self
 
 
 OUTPUT_SCHEMA = DiagnosticResponse.model_json_schema()
@@ -87,7 +122,7 @@ class OllamaProvider:
             response.raise_for_status()
         except httpx.TimeoutException as exc:
             raise ProviderTimeout("model provider timed out") from exc
-        except (httpx.ConnectError, httpx.NetworkError, httpx.HTTPStatusError) as exc:
+        except httpx.HTTPError as exc:
             raise ProviderUnavailable("model provider unavailable") from exc
 
         try:

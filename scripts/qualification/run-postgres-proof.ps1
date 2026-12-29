@@ -1,10 +1,14 @@
 param(
     [string]$ContainerName = 'sentinel-m03-postgres',
+    [string]$VolumeName = 'sentinel-m03-postgres19-data',
     [string]$DatabaseName = 'sentinel_qualification',
-    [int]$Port = 15432
+    [int]$Port = 15432,
+    [string]$ExpectedImage = 'pgvector/pgvector:pg19-trixie@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837'
 )
 
 $ErrorActionPreference = 'Stop'
+$safetyModule = Join-Path $PSScriptRoot 'PostgresProofSafety.psm1'
+Import-Module $safetyModule -Force
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $javaProject = Join-Path $repoRoot 'qualification\core\java'
 $migrationPath = (Join-Path $javaProject 'src\main\resources\db\migration').Replace('\', '/')
@@ -13,6 +17,24 @@ $state = docker inspect $ContainerName --format '{{.State.Running}}' 2>$null
 if ($LASTEXITCODE -ne 0 -or $state -ne 'true') {
     throw "The named disposable PostgreSQL container '$ContainerName' is not running."
 }
+$image = docker inspect $ContainerName --format '{{.Config.Image}}'
+$labelsJson = docker inspect $ContainerName --format '{{json .Config.Labels}}'
+if ($LASTEXITCODE -ne 0 -or $image -ne $ExpectedImage) {
+    throw "Container '$ContainerName' does not use the pinned SENTINEL qualification image. No database changes were made."
+}
+$labels = $labelsJson | ConvertFrom-Json
+$mountsJson = docker inspect $ContainerName --format '{{json .Mounts}}'
+$mounts = $mountsJson | ConvertFrom-Json
+$bindingsJson = docker inspect $ContainerName --format '{{json .HostConfig.PortBindings}}'
+$bindings = $bindingsJson | ConvertFrom-Json
+$volumeLabelsJson = docker volume inspect $VolumeName --format '{{json .Labels}}'
+if ($LASTEXITCODE -ne 0) { throw "Expected data volume '$VolumeName' was not found. No database changes were made." }
+$volumeLabels = $volumeLabelsJson | ConvertFrom-Json
+$identity = docker exec $ContainerName psql -X -v ON_ERROR_STOP=1 -U sentinel_bootstrap -d $DatabaseName -Atqc 'SELECT current_database() || ''|'' || current_user' 2>$null
+if ($LASTEXITCODE -ne 0) { throw "Could not verify database identity for '$DatabaseName'. No database changes were made." }
+Assert-PostgresProofTarget -ContainerImage $image -ContainerLabels $labels -Mounts $mounts `
+    -PortBindings $bindings -VolumeLabels $volumeLabels -DatabaseIdentity $identity `
+    -ExpectedImage $ExpectedImage -VolumeName $VolumeName -DatabaseName $DatabaseName -Port $Port
 
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $bytes = New-Object byte[] 36

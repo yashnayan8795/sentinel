@@ -1,0 +1,89 @@
+name: Phase 0 qualification checks
+
+on:
+  push:
+    branches: [main, "phase0/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-portability:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: qualification/core/frontend/package-lock.json
+      - name: Test PostgreSQL target safety guards
+        shell: pwsh
+        run: ./scripts/qualification/test-postgres-proof-safety.ps1
+      - name: Frontend portability checks
+        working-directory: qualification/core/frontend
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+          npm run build
+
+  lightweight-qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: qualification/core/python/requirements.txt
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: qualification/core/frontend/package-lock.json
+
+      - name: Documentation local links
+        run: python scripts/qualification/check-markdown-links.py
+
+      - name: Java unit and bridge tests
+        working-directory: qualification/core/java
+        run: bash ./mvnw -B test
+
+      - name: Report PostgreSQL integration status
+        run: |
+          echo "PostgresPersistenceTest is skipped by JUnit unless SENTINEL_DB_URL, SENTINEL_DB_USER, and SENTINEL_DB_PASSWORD are explicitly supplied. This CI job does not provision or claim a PostgreSQL pass." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Python proof dependencies
+        run: python -m pip install -r qualification/core/python/requirements.txt
+
+      - name: Python provider adapter tests
+        working-directory: qualification/core/python
+        run: python -m pytest -q
+
+      - name: M0.4 feasibility tests
+        run: python -m pytest -q qualification/feasibility
+
+      - name: Frontend typecheck and build
+        working-directory: qualification/core/frontend
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+          npm run build
