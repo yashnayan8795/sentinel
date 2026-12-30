@@ -1,13 +1,13 @@
 # SENTINEL roadmap
 
-The approved seven-phase, 30-primary-milestone roadmap is preserved. M0.1-A was accepted by the owner on 27 December 2026. M0.1-B is in reconciliation review because the current Phase 0 prompt supplies original capability mappings that conflict with the prior Option B per-ID bindings; parent M0.1 remains NOT ACCEPTED. Every other primary milestone is PLANNED. A/B are bounded substeps and do not increase the primary count.
+The approved seven-phase, 30-primary-milestone roadmap is preserved. M0.1-A was accepted by the owner on 27 December 2026. M0.1-B semantic reconciliation has been incorporated into the requirements catalogue and matrix; source provenance review and consolidated verification remain open, so parent M0.1 remains NOT ACCEPTED. M0.2 through M0.4 are in progress under the continuous Phase 0 assignment; later primary milestones remain planned. A/B are bounded substeps and do not increase the primary count.
 
 | Phase | Milestone | Planned deliverable / acceptance focus | Dependency / gate | Status |
 |---|---|---|---|---|
-| P0 Foundation | M0.1 | Documentation/repository baseline, preserved decisions, exact catalogue and traceability, roadmap. A: docs-only provisional baseline; B: source reconciliation and audit. | M0.1-A review; M0.1-B reconciled catalogue and DOC-001 review | A ACCEPTED; B RECONCILIATION_REVIEW; parent NOT ACCEPTED |
-| P0 | M0.2 | Hardware/compatibility inventory; verify resources, virtualization, candidates, profiles | M0.1; QF-01, QF-12 | PLANNED |
-| P0 | M0.3 | Core technology proofs: Java, Python, React, PostgreSQL, provider | M0.2; QF-02, QF-03 | PLANNED |
-| P0 | M0.4 | Feasibility spikes: REG, identity, telemetry, replay, isolation/research separation; assign blockers | M0.2/M0.3; QF-04/05/06 | PLANNED |
+| P0 Foundation | M0.1 | Documentation/repository baseline, preserved decisions, exact catalogue and traceability, roadmap. A: docs-only provisional baseline; B: source reconciliation and audit. | M0.1-A review; M0.1-B reconciled catalogue and DOC-001 review | A ACCEPTED; B IN_PROGRESS / verification pending; parent NOT ACCEPTED |
+| P0 | M0.2 | Hardware/compatibility inventory; verify resources, virtualization, candidates, profiles | M0.1; QF-01, QF-12 | IN_PROGRESS |
+| P0 | M0.3 | Core technology proofs: Java, Python, React, PostgreSQL, provider | M0.2; QF-02, QF-03 | IN_PROGRESS |
+| P0 | M0.4 | Feasibility spikes: REG, identity, telemetry, replay, isolation/research separation; assign blockers | M0.2/M0.3; QF-04/05/06 | IN_PROGRESS |
 | P1 Control Plane | M1.1 | Modular skeleton, versioned contracts, independent build/start | M0.3; QF-02 | PLANNED |
 | P1 | M1.2 | PostgreSQL migrations, restricted credentials, durable operations and identity | M1.1; QF-09 | PLANNED |
 | P1 | M1.3 | Identity, scoped authorization/audit, denial checks | M0.4/M1.1; QF-05 | PLANNED |
@@ -37,4 +37,4 @@ The approved seven-phase, 30-primary-milestone roadmap is preserved. M0.1-A was 
 
 Provisional effort only: MVP 475–775 active hours; prototype cumulative 655–1,095 hours, excluding unattended batch runtime. These are not promises and depend on qualification. No arbitrary calendar deadlines. Future release tags are proposals only and have not been created: v0.1.0-foundation, v0.2.0-evidence, v0.3.0-closed-loop, v0.5.0-research-mvp, v1.0.0-prototype.
 
-Milestone flow: PLANNED -> DESIGN_REVIEWED -> IMPLEMENTATION_APPROVED -> IN_PROGRESS -> VERIFIED -> ACCEPTANCE_REVIEW -> ACCEPTED, with BLOCKED, CHANGES_REQUESTED, or DEFERRED as possible states. M0.1-A is owner-accepted; M0.1-B is in reconciliation review pending owner review of the candidate mapping. Parent M0.1 remains NOT ACCEPTED; no self-acceptance. M0.2 and feature work remain gated.
+Milestone flow: PLANNED -> DESIGN_REVIEWED -> IMPLEMENTATION_APPROVED -> IN_PROGRESS -> VERIFIED -> ACCEPTANCE_REVIEW -> ACCEPTED, with BLOCKED, CHANGES_REQUESTED, or DEFERRED as possible states. M0.1-A is owner-accepted; M0.1-B is incorporated and undergoing source provenance review and consolidated verification. Parent M0.1 remains NOT ACCEPTED; no self-acceptance. M0.2 inventory evidence and candidates are recorded; Docker-backed proofs remain unavailable until its engine is accessible.

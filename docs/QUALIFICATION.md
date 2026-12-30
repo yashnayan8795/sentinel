@@ -8,6 +8,12 @@ Reported snapshot: HP Pavilion 14-dv2xxx; Intel Core i5-1235U (10 cores/12 threa
 
 Use staged development, replay, capture, and resumable sequential benchmark profiles. Full integration only within measured headroom or approved resources. Never lower isolation to fit hardware. Target zero mandatory recurring API/cloud charges; actual electricity/storage/compute costs are not zero. Paid resources need explicit approval.
 
+M0.2 read-only host/tool capture, candidate technology compatibility matrix, proposed operating profiles, missing-prerequisite register, and exact command results are recorded in the [environment inventory](qualification/M0.2_ENVIRONMENT_INVENTORY.md). The capture confirms the CPU/RAM family but finds substantially less free space on the project `D:` volume than the old aggregate reported snapshot. Its virtualization indicators conflict. Docker Desktop was initially stopped, then temporarily started under the Phase 0 authorization for the bounded M0.3 database proof and returned to stopped state. Compatibility statements are documented upstream requirements, not locally demonstrated pairings. The proposed budgets are planning ceilings, not measured workload usage. This evidence does not retroactively convert the older aggregate snapshot into a measured qualification.
+
+M0.3 executable proof evidence is recorded in [core technology qualification proofs](qualification/M0.3_CORE_PROOFS.md). Java, Python, frontend typecheck/build, PostgreSQL/pgvector/Flyway, and loopback Java-to-Python proof scopes passed. Browser-level frontend integration remains open. The provider adapter and mock contract tests now pass; real Qwen3 4B inference is conditionally blocked by 2.09 GiB free RAM versus a 2.50 GB model artifact. No QF status is promoted.
+
+M0.4 synthetic feasibility evidence is recorded in [architecture and integration feasibility](qualification/M0.4_FEASIBILITY_PROOFS.md). Conditional fixture-level evidence does not promote QF-04/09/10/11 or simulated execution to a qualification pass. QF-04 through QF-12 retain their table statuses; live fault execution remains disabled.
+
 ## Qualification factors
 
 | ID | Planned milestone | Required proof | Status |
@@ -29,7 +35,7 @@ Use staged development, replay, capture, and resumable sequential benchmark prof
 
 | ID | Constraint / required disposition | Status |
 |---|---|---|
-| FC-001 | Actual workstation inventory; virtualization and measurements pending | PARTIAL |
+| FC-001 | Host/tool inventory and proposed profiles captured; virtualization indicators conflict; workload/resource headroom and isolation remain unmeasured | PARTIAL |
 | FC-002 | Model throughput and memory | PENDING |
 | FC-003 | Safe local fault execution before any live operation | PENDING |
 | FC-004 | Qualified testbed before live acquisition | PENDING |
@@ -40,8 +46,8 @@ Use staged development, replay, capture, and resumable sequential benchmark prof
 | FC-009 | Additional related work before novelty/publication; RV-001 targeted review done | OPEN |
 | FC-010 | Sustainable weekly development capacity | PENDING |
 | FC-011 | Redistribution/licensing conditions before public release | PENDING |
-| DOC-001 | Original full requirement definitions were not recovered. Prior replacement bindings conflict with mappings supplied in the current Phase 0 prompt; reconciled catalogue and owner review pending | RECONCILIATION_REVIEW / OWNER_APPROVAL_PENDING |
+| DOC-001 | Original full requirement definitions remain unrecovered. Derived capability-aligned catalogue is incorporated; binding checks against the canonical decision summaries and cross-document fields are recorded, with source provenance and consolidated M0.1 verification still open | RECONCILIATION_IN_PROGRESS / OWNER_ACCEPTANCE_PENDING |
 
-No model version, performance target, sample size, provider cost, or research novelty is qualified by this baseline.
+No model version, performance target, sample size, provider cost, or research novelty is qualified by this baseline. M0.2 provides initial QF-01/QF-12 inventory evidence only; both gates remain NOT_TESTED because isolation and workload measurements are incomplete.
 
-DOC-001 is a documentation traceability gate, separate from technical qualification. The prior replacement resolution is reopened for reconciliation against the current prompt mappings. This does not change any QF status, recover original source wording, or accept parent M0.1. Owner review remains required.
+DOC-001 is a documentation traceability gate, separate from technical qualification. The new descriptions are derived from supplied capability mappings and approved scope; original full wording remains unrecovered. Requirement bindings were checked against canonical decision summaries and candidate/matrix/product fields. Source provenance review, final M0.1 verification, and consolidated owner acceptance remain open. QF statuses have not changed.
