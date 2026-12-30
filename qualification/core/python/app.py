@@ -1,6 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from threading import BoundedSemaphore
+import os
+import time
+from fastapi.responses import Response
 
 from provider import (
     DiagnosticRequest as ModelDiagnosticRequest,
@@ -31,8 +34,17 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/diagnostics", response_model=DiagnosticResponse)
-def diagnose(request: DiagnosticRequest) -> DiagnosticResponse:
+def diagnose(request: DiagnosticRequest) -> DiagnosticResponse | Response:
     """Deterministic placeholder; no model or production reasoning is used."""
+    if os.getenv("SENTINEL_E2E_FAILURE_CASES") == "1":
+        if request.summary == "synthetic browser integration check":
+            time.sleep(1.2)
+        if request.summary == "__e2e_unavailable__":
+            raise HTTPException(status_code=503, detail="synthetic downstream unavailable")
+        if request.summary == "__e2e_malformed__":
+            return Response(content='{"status":false}', media_type="application/json")
+        if request.summary == "__e2e_timeout__":
+            time.sleep(3)
     return DiagnosticResponse(status="stubbed", summary=request.summary)
 
 

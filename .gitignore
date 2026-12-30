@@ -17,6 +17,8 @@ target/
 node_modules/
 dist/
 coverage/
+qualification/core/frontend/playwright-report/
+qualification/core/frontend/playwright-results/
 
 # Local runtime output
 *.log

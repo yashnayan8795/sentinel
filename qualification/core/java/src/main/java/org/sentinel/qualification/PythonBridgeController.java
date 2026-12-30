@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -58,6 +59,13 @@ public class PythonBridgeController {
             }
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Qualification runtime unavailable");
+        } catch (HttpStatusCodeException exception) {
+            if (exception.getStatusCode().is5xxServerError()) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Qualification runtime unavailable");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Qualification runtime returned an invalid response");
         } catch (RestClientException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Qualification runtime returned an invalid response");

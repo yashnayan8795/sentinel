@@ -19,7 +19,7 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | ID | Planned milestone | Required proof | Status |
 |---|---|---|---|
 | QF-01 | M0.2 | Hardware/virtualization/tools inventory | NOT_TESTED |
-| QF-02 | M0.3/M1.1 | Compatible core startup and build | NOT_TESTED |
+| QF-02 | M0.3/M1.1 | Compatible core startup/build and real browser-to-Java-to-Python integration | NOT_TESTED |
 | QF-03 | M0.3/M5.3 | Structured reasoning quality, runtime/memory, frozen qualified model | NOT_TESTED |
 | QF-04 | M0.4/M4.1 | Typed REG, embedding and provenance integrity | NOT_TESTED |
 | QF-05 | M0.4/M1.3 | Scoped identity/access and denials | NOT_TESTED |
@@ -46,8 +46,8 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | FC-009 | Additional related work before novelty/publication; RV-001 targeted review done | OPEN |
 | FC-010 | Sustainable weekly development capacity | PENDING |
 | FC-011 | Redistribution/licensing conditions before public release | PENDING |
-| DOC-001 | Original full requirement definitions remain unrecovered. Derived capability-aligned catalogue is incorporated; binding checks against the canonical decision summaries and cross-document fields are recorded, with source provenance and consolidated M0.1 verification still open | RECONCILIATION_IN_PROGRESS / OWNER_ACCEPTANCE_PENDING |
+| DOC-001 | Owner approved derived candidate SHA-256 `64f443a0b71656096337d6c7fa63423a53a4a7af5b25825d7ead6570b1d2b114`; reconciliation and identity/traceability checks recorded. Original full FR descriptions and exact historical NFR wording remain unrecovered and are not represented as recovered. | CLOSED — derived replacement accepted with permanent provenance limitation |
 
 No model version, performance target, sample size, provider cost, or research novelty is qualified by this baseline. M0.2 provides initial QF-01/QF-12 inventory evidence only; both gates remain NOT_TESTED because isolation and workload measurements are incomplete.
 
-DOC-001 is a documentation traceability gate, separate from technical qualification. The new descriptions are derived from supplied capability mappings and approved scope; original full wording remains unrecovered. Requirement bindings were checked against canonical decision summaries and candidate/matrix/product fields. The owner approved the delivered M0 engineering checkpoint and PR #1 merge; source provenance review and exact changed candidate revision disposition remain open. QF statuses have not changed. See the [Phase 0 handover and M1.1 entry-readiness register](traceability/PHASE_0_HANDOVER.md).
+DOC-001 is closed by owner approval of the exact committed candidate hash above and recorded reconciliation/traceability checks. The catalogue is the authoritative derived replacement specification. Original full FR descriptions and exact historical NFR wording remain unrecovered permanently and are not represented as recovered. This documentation disposition does not promote technical qualification status. See the [Phase 0 handover and M1.1 entry-readiness register](traceability/PHASE_0_HANDOVER.md).

@@ -63,3 +63,10 @@ Complete the final whole-workspace review, evaluate DOC-001 against its actual c
 - DOC-001/source provenance is still open; QF-01 through QF-12 remain `NOT_TESTED`; M0.3 and QF-02 remain explicit M1.1 prerequisites. See the [Phase 0 handover and entry-readiness register](PHASE_0_HANDOVER.md).
 - Independent M0.4 fixtures now include typed SQLite REG sketch, scoped principal policy, and bounded signal query proof; these do not qualify production PostgreSQL, signed OIDC, or telemetry backends. Python M0.4 suite: 13 passed.
 - Latest local checks: Java 9 tests with 1 PostgreSQL integration assumption skipped for absent DB variables; Python 22 passed; M0.4 13 passed; frontend jsdom 5 passed plus Windows typecheck/build and npm audit 0 vulnerabilities; markdown link check 40 local links with 0 broken; PostgreSQL safety guard test passed; in-app browser inventory was empty so no real browser journey ran. QF-01 through QF-12 remain `NOT_TESTED`.
+
+## 2026-12-30 Phase 1 browser-gate continuation
+
+- Branch: `phase1/m1-control-plane-foundations`, from synchronized authorized main.
+- DOC-001 remains CLOSED for the exact owner-approved derived catalogue SHA-256 recorded in the handover; original full wording is unrecovered. QF-03 remains NOT_TESTED under the owner-approved conditional deferral.
+- Added pinned Playwright 1.58.2 Chromium browser integration against real local React/Vite, Java Spring Boot, and Python FastAPI services. Locally, `npm run test:e2e` passed 1 test covering success and 502 malformed, 503 downstream unavailable, and 504 bounded timeout; no browser network mocks. `npm test` passed 5, typecheck and build passed. UI loading state is covered by the existing unit test.
+- GitHub-hosted browser workflow and owner review remain pending. QF-02 is NOT_TESTED; M1.1 remains blocked until workflow evidence and required owner acceptance. No M1 implementation has started.
