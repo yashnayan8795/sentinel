@@ -10,3 +10,9 @@ These disposable qualification applications demonstrate technology behavior only
 - PostgreSQL/Flyway, cross-runtime path, and Ollama remain separate M0.3 work packages. PostgreSQL currently needs an accessible Docker engine. No live executor is included.
 
 Each runtime's exact commands and results are recorded in `docs/qualification/M0.3_CORE_PROOFS.md`. Runtime virtual environments, node_modules, and build output are ignored in this directory.
+
+# Qualification proof boundary
+
+This directory contains disposable M0.3 engineering and qualification proofs. It is not a production module. Keep its tests, dependency manifests/locks, Maven wrapper, and migration scripts with the evidence they support.
+
+Future production modules must not import, package, or depend on code in `qualification/core/` or `qualification/feasibility/`. Production implementations require their own reviewed module boundaries, contracts, configuration, and tests. Qualification fixtures can inform test cases but are not production adapters or services.
