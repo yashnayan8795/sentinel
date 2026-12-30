@@ -43,7 +43,8 @@ export function App() {
           : await identity.getUser();
         if (window.location.pathname === "/auth/callback") window.history.replaceState({}, document.title, "/");
         if (active) setUser(current && !current.expired ? current : null);
-      } catch {
+      } catch (error) {
+        console.error("SENTINEL authentication initialization failed:", error instanceof Error ? error.name : "unknown error");
         if (active) setUser(null);
       } finally {
         if (active) setAuthReady(true);
