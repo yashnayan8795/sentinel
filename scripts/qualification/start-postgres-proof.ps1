@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 $image = 'pgvector/pgvector:pg19-trixie@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837'
 $labels = @(
     'sentinel.project=SENTINEL',
@@ -12,13 +13,18 @@ $labels = @(
     'sentinel.owner=SENTINEL-qualification-script'
 )
 
-$existing = docker inspect $ContainerName 2>$null
-if ($LASTEXITCODE -eq 0) { throw "Container '$ContainerName' already exists; refusing to reuse or alter it." }
-$existingVolume = docker volume inspect $VolumeName 2>$null
-if ($LASTEXITCODE -eq 0) { throw "Volume '$VolumeName' already exists; refusing to reuse or alter it." }
+$existing = @(docker container ls --all --filter "name=^/$ContainerName$" --format '{{.Names}}' 2>$null)
+if ($existing -contains $ContainerName) { throw "Container '$ContainerName' already exists; refusing to reuse or alter it." }
+$existingVolume = @(docker volume ls --filter "name=^$VolumeName$" --format '{{.Name}}' 2>$null)
+if ($existingVolume -contains $VolumeName) { throw "Volume '$VolumeName' already exists; refusing to reuse or alter it." }
 
 $createdVolume = $false
 $createdContainer = $false
+$bootstrapBytes = New-Object byte[] 36
+$bootstrapRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bootstrapRng.GetBytes($bootstrapBytes)
+$bootstrapPassword = [Convert]::ToBase64String($bootstrapBytes)
+$bootstrapRng.Dispose()
 try {
     $volumeArgs = @('volume', 'create')
     foreach ($label in $labels) { $volumeArgs += @('--label', $label) }
@@ -35,7 +41,7 @@ try {
         '--mount', "type=volume,source=$VolumeName,target=/var/lib/postgresql",
         '--env', 'POSTGRES_DB=sentinel_qualification',
         '--env', 'POSTGRES_USER=sentinel_bootstrap',
-        '--env', 'POSTGRES_HOST_AUTH_METHOD=trust',
+        '--env', "POSTGRES_PASSWORD=$bootstrapPassword",
         $image
     )
     & docker @runArgs | Out-Null
@@ -58,4 +64,8 @@ catch {
     }
     if ($createdVolume) { docker volume rm $VolumeName *> $null }
     throw
+}
+finally {
+    $bootstrapPassword = $null
+    [Array]::Clear($bootstrapBytes, 0, $bootstrapBytes.Length)
 }
