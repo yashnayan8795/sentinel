@@ -34,7 +34,7 @@ coverage/
 *.key
 
 # Local model weights and caches
-models/
-model-cache/
+/models/
+/model-cache/
 *.gguf
 *.safetensors
