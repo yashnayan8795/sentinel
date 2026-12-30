@@ -11,7 +11,14 @@ const auditorPassword = process.env.SENTINEL_E2E_AUDITOR_PASSWORD;
 
 async function signIn(page: Page, username: string, password: string, expectedScope = "phase1-demo:development") {
   page.on("response", response => {
-    if (new URL(response.url()).pathname.startsWith("/api/v1/operations")) console.log(`E2E operations response: ${response.status()}`);
+    const url = new URL(response.url());
+    if (url.pathname.startsWith("/api/v1/operations")) console.log(`E2E operations response: ${response.status()}`);
+    if (url.pathname.includes("/protocol/openid-connect/") && response.status() >= 400)
+      console.log(`E2E identity response: ${url.pathname} ${response.status()}`);
+  });
+  page.on("console", message => {
+    if (message.type() === "error" && message.text().startsWith("SENTINEL authentication initialization failed:"))
+      console.log(message.text());
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in" }).click();
