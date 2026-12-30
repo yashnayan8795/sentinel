@@ -4,7 +4,7 @@ SENTINEL is an independent, system-agnostic Intelligent Reliability Engineering 
 
 ## Current status
 
-Ideation and design Stages 1–10 are approved, including decisions D-001–D-134. The owner has approved the delivered M0 engineering foundation and accepted the PR #1 merge. This records approval of the engineering checkpoint; it does not accept a specific changed M0.1-B catalogue hash or claim unexecuted qualification tests passed. DOC-001/source provenance review and QF-01 through QF-12 remain open or NOT_TESTED as recorded. M1.1 is not yet eligible: M0.3 and QF-02 remain explicit prerequisites. See the [Phase 0 handover and entry-readiness register](docs/traceability/PHASE_0_HANDOVER.md).
+Ideation and design Stages 1–10 are approved, including decisions D-001–D-134. The owner approved the exact derived M0.1-B catalogue hash and DOC-001 is closed with the unrecovered historical wording limitation retained. M0.3 and QF-02 are PASS for bounded core startup/build and real browser integration under the owner-authorized conditional Phase 0 acceptance. QF-03 remains NOT_TESTED under its owner-approved conditional deferral; other QF statuses remain as recorded. Phase 1 entry is satisfied; M1.1 through M1.4 are in progress and unaccepted. See the [Phase 1 implementation record](docs/traceability/PHASE_1_IMPLEMENTATION.md) and [Phase 0 handover](docs/traceability/PHASE_0_HANDOVER.md).
 
 ## Documentation
 
@@ -23,4 +23,4 @@ Ideation and design Stages 1–10 are approved, including decisions D-001–D-13
 - [Archived Phase 0 source packets](docs/archive/phase-0/README.md)
 - [Agent working rules](AGENTS.md)
 
-No run or installation instructions are provided because there is no implemented application.
+Phase 1 implementation is in progress on `phase1/m1-control-plane-foundations`. See the developer startup guide at `docs/DEVELOPMENT.md` for the current independent module commands and optional local infrastructure.

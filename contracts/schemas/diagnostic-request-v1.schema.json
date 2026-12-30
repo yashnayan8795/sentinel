@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/schemas/diagnostic-request-v1.schema.json",
+  "title": "DiagnosticRequestV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary"],
+  "properties": {
+    "apiVersion": { "type": "string", "const": "v1" },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 200 }
+  }
+}

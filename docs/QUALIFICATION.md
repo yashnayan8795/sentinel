@@ -1,6 +1,6 @@
 # Qualification and constraints ledger
 
-No QF qualification gate has passed. Some disposable proof scopes have recorded PASS or CONDITIONAL_PASS results; these do not promote QF statuses. Hardware inventory is reported baseline evidence, not measured capacity or isolation evidence. Record qualification ID, date, scope, environment, configuration/hashes, method, raw evidence reference, result, operating limits, reviewer, and unresolved issues. Allowed statuses are NOT_TESTED, PASS, CONDITIONAL_PASS, and FAIL. A pass requires evidence and stated limits; initial spikes do not replace integrated verification.
+Some qualification gates have passed only for their recorded bounded evidence scope. Do not generalize a scoped pass to production capabilities. Hardware inventory remains baseline evidence, not measured capacity or isolation evidence. Record qualification ID, date, scope, environment, configuration/hashes, method, raw evidence reference, result, operating limits, reviewer, and unresolved issues. Allowed statuses are NOT_TESTED, PASS, CONDITIONAL_PASS, and FAIL.
 
 ## Hardware baseline
 
@@ -10,7 +10,7 @@ Use staged development, replay, capture, and resumable sequential benchmark prof
 
 M0.2 read-only host/tool capture, candidate technology compatibility matrix, proposed operating profiles, missing-prerequisite register, and exact command results are recorded in the [environment inventory](qualification/M0.2_ENVIRONMENT_INVENTORY.md). The capture confirms the CPU/RAM family but finds substantially less free space on the project `D:` volume than the old aggregate reported snapshot. Its virtualization indicators conflict. Docker Desktop was initially stopped, then temporarily started under the Phase 0 authorization for the bounded M0.3 database proof and returned to stopped state. Compatibility statements are documented upstream requirements, not locally demonstrated pairings. The proposed budgets are planning ceilings, not measured workload usage. This evidence does not retroactively convert the older aggregate snapshot into a measured qualification.
 
-M0.3 executable proof evidence is recorded in [core technology qualification proofs](qualification/M0.3_CORE_PROOFS.md). Java, Python, frontend typecheck/build, PostgreSQL/pgvector/Flyway, and loopback Java-to-Python proof scopes passed. Browser-level frontend integration remains open. The provider adapter and mock contract tests pass; latest recorded free RAM was about 1.45 GiB versus a 2,497,293,931-byte model artifact before runtime overhead. Real Qwen3 4B inference was not attempted. No QF status is promoted.
+M0.3 executable proof evidence is recorded in [core technology qualification proofs](qualification/M0.3_CORE_PROOFS.md). Compatible Java, Python, frontend, PostgreSQL/pgvector/Flyway, and real browser-to-Java-to-Python proof scopes passed. QF-02 is PASS under the owner-authorized conditional Phase 0 acceptance. QF-03 remains NOT_TESTED under the explicit owner-approved conditional deferral; real inference was not attempted.
 
 M0.4 synthetic feasibility evidence is recorded in [architecture and integration feasibility](qualification/M0.4_FEASIBILITY_PROOFS.md). Conditional fixture-level evidence does not promote QF-04/09/10/11 or simulated execution to a qualification pass. QF-04 through QF-12 retain their table statuses; live fault execution remains disabled.
 
@@ -19,7 +19,7 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | ID | Planned milestone | Required proof | Status |
 |---|---|---|---|
 | QF-01 | M0.2 | Hardware/virtualization/tools inventory | NOT_TESTED |
-| QF-02 | M0.3/M1.1 | Compatible core startup/build and real browser-to-Java-to-Python integration | NOT_TESTED |
+| QF-02 | M0.3/M1.1 | Compatible core startup/build and real browser-to-Java-to-Python integration | PASS for recorded bounded M0.3 evidence under owner-authorized conditional Phase 0 acceptance |
 | QF-03 | M0.3/M5.3 | Structured reasoning quality, runtime/memory, frozen qualified model | NOT_TESTED |
 | QF-04 | M0.4/M4.1 | Typed REG, embedding and provenance integrity | NOT_TESTED |
 | QF-05 | M0.4/M1.3 | Scoped identity/access and denials | NOT_TESTED |
@@ -50,4 +50,4 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 
 No model version, performance target, sample size, provider cost, or research novelty is qualified by this baseline. M0.2 provides initial QF-01/QF-12 inventory evidence only; both gates remain NOT_TESTED because isolation and workload measurements are incomplete.
 
-DOC-001 is closed by owner approval of the exact committed candidate hash above and recorded reconciliation/traceability checks. The catalogue is the authoritative derived replacement specification. Original full FR descriptions and exact historical NFR wording remain unrecovered permanently and are not represented as recovered. This documentation disposition does not promote technical qualification status. See the [Phase 0 handover and M1.1 entry-readiness register](traceability/PHASE_0_HANDOVER.md).
+DOC-001 is closed by owner approval of the exact committed candidate hash above and recorded reconciliation/traceability checks. The catalogue is the authoritative derived replacement specification. Original full FR descriptions and exact historical NFR wording remain unrecovered permanently and are not represented as recovered. This documentation disposition does not promote technical qualification status. See the [Phase 0 handover and M1.1 entry-readiness register](traceability/PHASE_0_HANDOVER.md). QF-02 browser/core evidence is recorded in the M0.3 proof report and accepted under the previously authorized conditional Phase 0 disposition; this does not promote unrelated QF gates.

@@ -19,6 +19,8 @@ dist/
 coverage/
 qualification/core/frontend/playwright-report/
 qualification/core/frontend/playwright-results/
+apps/workspace/playwright-report/
+apps/workspace/playwright-results/
 
 # Local runtime output
 *.log

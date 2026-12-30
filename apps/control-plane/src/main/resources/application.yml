@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: sentinel-control-plane
+  main:
+    banner-mode: "off"
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  datasource:
+    url: ${SENTINEL_DB_URL:jdbc:postgresql://127.0.0.1:15432/sentinel}
+    username: ${SENTINEL_DB_USER:sentinel_runtime}
+    password: ${SENTINEL_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${SENTINEL_DB_POOL_SIZE:4}
+      connection-timeout: 2000
+  flyway:
+    enabled: ${SENTINEL_FLYWAY_ENABLED:true}
+    url: ${SENTINEL_MIGRATION_DB_URL:${SENTINEL_DB_URL:jdbc:postgresql://127.0.0.1:15432/sentinel}}
+    user: ${SENTINEL_MIGRATION_DB_USER:sentinel_migrator}
+    password: ${SENTINEL_MIGRATION_DB_PASSWORD:}
+    schemas: sentinel
+    default-schema: sentinel
+    create-schemas: false
+server:
+  address: ${SENTINEL_BIND_ADDRESS:127.0.0.1}
+  port: ${SENTINEL_CONTROL_PLANE_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+logging:
+  pattern:
+    level: "%5p [correlationId:%X{correlationId:-none}]"
+sentinel:
+  security:
+    issuer-uri: ${SENTINEL_OIDC_ISSUER:http://127.0.0.1:8180/realms/sentinel}
+    audience: ${SENTINEL_OIDC_AUDIENCE:sentinel-control-plane}
+  intelligence-runtime:
+    base-url: ${SENTINEL_RUNTIME_URL:http://127.0.0.1:8081}
+    connect-timeout: ${SENTINEL_RUNTIME_CONNECT_TIMEOUT:PT1S}
+    read-timeout: ${SENTINEL_RUNTIME_READ_TIMEOUT:PT3S}
+  operations:
+    worker-enabled: ${SENTINEL_OPERATION_WORKER_ENABLED:false}
+    lease-duration: ${SENTINEL_OPERATION_LEASE_DURATION:PT30S}

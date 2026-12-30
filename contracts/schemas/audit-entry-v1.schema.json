@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/audit-entry-v1.schema.json",
+  "title": "SENTINEL attributable audit entry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "actorId", "requestedAction", "authorizationDecision", "applicationId", "environmentId", "operationId", "correlationId", "occurredAt", "outcomeCode", "revisionReference", "grantReference"],
+  "properties": {
+    "eventId": { "type": "integer", "minimum": 1 },
+    "eventType": { "type": "string", "maxLength": 48 },
+    "actorId": { "type": "string", "maxLength": 160 },
+    "requestedAction": { "type": "string", "maxLength": 80 },
+    "authorizationDecision": { "enum": ["allowed", "denied"] },
+    "applicationId": { "type": ["string", "null"] },
+    "environmentId": { "type": ["string", "null"] },
+    "operationId": { "type": ["string", "null"], "format": "uuid" },
+    "correlationId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "outcomeCode": { "type": ["string", "null"] },
+    "revisionReference": { "type": ["string", "null"] },
+    "grantReference": { "type": ["string", "null"] }
+  }
+}

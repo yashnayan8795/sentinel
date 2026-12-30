@@ -6,12 +6,12 @@ The approved seven-phase, 30-primary-milestone roadmap is preserved. The owner a
 |---|---|---|---|---|
 | P0 Foundation | M0.1 | Documentation/repository baseline, preserved decisions, exact catalogue and traceability, roadmap. A: docs-only provisional baseline; B: source reconciliation and audit. | M0.1-A review; M0.1-B reconciled catalogue and DOC-001 review | M0 engineering checkpoint OWNER_APPROVED; PR #1 MERGED; DOC-001 CLOSED for owner-approved derived candidate; original wording unrecovered |
 | P0 | M0.2 | Hardware/compatibility inventory; verify resources, virtualization, candidates, profiles | M0.1; QF-01, QF-12 | IN_PROGRESS |
-| P0 | M0.3 | Core technology proofs: Java, Python, React, PostgreSQL, provider | M0.2; QF-02, QF-03 | Verification evidence complete for local/CI core path; owner QF-02 acceptance pending; QF-03 conditionally deferred by owner |
+| P0 | M0.3 | Core technology proofs: Java, Python, React, PostgreSQL, provider | M0.2; QF-02, QF-03 | VERIFIED for bounded core scope; QF-02 PASS; QF-03 NOT_TESTED under owner-approved conditional deferral |
 | P0 | M0.4 | Feasibility spikes: REG, identity, telemetry, replay, isolation/research separation; assign blockers | M0.2/M0.3; QF-04/05/06 | IN_PROGRESS |
-| P1 Control Plane | M1.1 | Modular skeleton, versioned contracts, independent build/start | M0.3; QF-02 | PLANNED |
-| P1 | M1.2 | PostgreSQL migrations, restricted credentials, durable operations and identity | M1.1; QF-09 | PLANNED |
-| P1 | M1.3 | Identity, scoped authorization/audit, denial checks | M0.4/M1.1; QF-05 | PLANNED |
-| P1 | M1.4 | Functional authenticated workspace shell and operation status | M1.1–M1.3 | PLANNED |
+| P1 Control Plane | M1.1 | Modular skeleton, versioned contracts, independent build/start | M0.3; QF-02 | IN_PROGRESS |
+| P1 | M1.2 | PostgreSQL migrations, restricted credentials, durable operations and identity | M1.1; QF-09 | IN_PROGRESS |
+| P1 | M1.3 | Identity, scoped authorization/audit, denial checks | M0.4/M1.1; QF-05 | IN_PROGRESS |
+| P1 | M1.4 | Functional authenticated workspace shell and operation status | M1.1–M1.3 | IN_PROGRESS |
 | P2 System intelligence | M2.1 | Registry and environment/versioned topology | M1.4 | PLANNED |
 | P2 | M2.2 | Scoped metrics/logs/traces and provenance/artifacts | M2.1; QF-06 | PLANNED |
 | P2 | M2.3 | Healthy baselines and frozen replay semantics | M2.2; QF-10 | PLANNED |
@@ -37,4 +37,4 @@ The approved seven-phase, 30-primary-milestone roadmap is preserved. The owner a
 
 Provisional effort only: MVP 475–775 active hours; prototype cumulative 655–1,095 hours, excluding unattended batch runtime. These are not promises and depend on qualification. No arbitrary calendar deadlines. Future release tags are proposals only and have not been created: v0.1.0-foundation, v0.2.0-evidence, v0.3.0-closed-loop, v0.5.0-research-mvp, v1.0.0-prototype.
 
-Milestone flow: PLANNED -> DESIGN_REVIEWED -> IMPLEMENTATION_APPROVED -> IN_PROGRESS -> VERIFIED -> ACCEPTANCE_REVIEW -> ACCEPTED, with BLOCKED, CHANGES_REQUESTED, or DEFERRED as possible states. DOC-001 is closed only for the exact owner-approved derived candidate; source provenance limitations remain recorded. M0.2 inventory evidence and candidate profiles are recorded, while QF-01/QF-12 remain NOT_TESTED. M1.1 remains gated by M0.3 and QF-02.
+Milestone flow: PLANNED -> DESIGN_REVIEWED -> IMPLEMENTATION_APPROVED -> IN_PROGRESS -> VERIFIED -> ACCEPTANCE_REVIEW -> ACCEPTED, with BLOCKED, CHANGES_REQUESTED, or DEFERRED as possible states. DOC-001 is closed only for the exact owner-approved derived candidate; source provenance limitations remain recorded. M0.2 inventory evidence and candidate profiles are recorded, while QF-01/QF-12 remain NOT_TESTED. M0.3/QF-02 entry conditions are satisfied under the owner-authorized conditional Phase 0 acceptance; M1.1–M1.4 are in progress.

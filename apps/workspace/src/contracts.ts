@@ -1,0 +1,35 @@
+export type DiagnosticRequestV1 = { apiVersion?: "v1"; summary: string };
+export type DiagnosticResponseV1 = { apiVersion: "v1"; status: "stubbed"; summary: string };
+export type ApiErrorV1 = { code: string; message: string; correlationId: string };
+export type HealthResponseV1 = { status: "UP"; version: "v1" };
+export type OperationViewV1 = {
+  operationId: string;
+  operationType: string;
+  target: string;
+  state: string;
+  applicationId: string;
+  environmentId: string;
+  attemptCount: number;
+  fencingToken: number;
+  createdAt: string;
+  updatedAt: string;
+  resultCode: string | null;
+  correlationId: string;
+};
+export type OperationListV1 = { items: OperationViewV1[] };
+export type SubmitOperationV1 = { operationType: "platform-check"; target: "control-plane" | "intelligence-runtime"; applicationId: string; environmentId: string };
+export type AuditEntryV1 = {
+  eventId: number;
+  eventType: string;
+  actorId: string;
+  requestedAction: string;
+  authorizationDecision: "allowed" | "denied";
+  applicationId: string | null;
+  environmentId: string | null;
+  operationId: string | null;
+  correlationId: string;
+  occurredAt: string;
+  outcomeCode: string | null;
+  revisionReference: string | null;
+  grantReference: string | null;
+};

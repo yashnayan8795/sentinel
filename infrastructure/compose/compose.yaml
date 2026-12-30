@@ -1,0 +1,54 @@
+name: sentinel-dev
+services:
+  postgres:
+    image: pgvector/pgvector:pg17-trixie@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    environment:
+      POSTGRES_USER: sentinel_bootstrap
+      POSTGRES_PASSWORD: ${SENTINEL_BOOTSTRAP_PASSWORD:?Set SENTINEL_BOOTSTRAP_PASSWORD in your local .env}
+      POSTGRES_DB: sentinel
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      SENTINEL_MIGRATION_PASSWORD: ${SENTINEL_MIGRATION_PASSWORD:?Set SENTINEL_MIGRATION_PASSWORD in your local .env}
+      SENTINEL_RUNTIME_PASSWORD: ${SENTINEL_RUNTIME_PASSWORD:?Set SENTINEL_RUNTIME_PASSWORD in your local .env}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - sentinel-postgres17-data:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel_bootstrap -d sentinel"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    profiles: [identity]
+    command: ["start-dev", "--http-enabled=true", "--hostname=http://127.0.0.1:8180", "--hostname-strict=false", "--health-enabled=true", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${SENTINEL_KEYCLOAK_ADMIN:?Set SENTINEL_KEYCLOAK_ADMIN in your local .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${SENTINEL_KEYCLOAK_ADMIN_PASSWORD:?Set SENTINEL_KEYCLOAK_ADMIN_PASSWORD in your local .env}
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./keycloak/sentinel-realm.json:/opt/keycloak/data/import/sentinel-realm.json:ro
+    mem_limit: 1024m
+    cpus: 1.0
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+volumes:
+  sentinel-postgres17-data:
+    labels:
+      io.sentinel.project: SENTINEL
+      io.sentinel.purpose: development-database
+      io.sentinel.owner: local-developer
