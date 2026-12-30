@@ -124,14 +124,14 @@ jobs:
           setsid env SENTINEL_E2E_FAILURE_CASES=1 python -m uvicorn app:app --host 127.0.0.1 --port 18081 > "$RUNNER_TEMP/python.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/python.pid"
           cd ../java
-          setsid ./mvnw -B -q spring-boot:run '-Dspring-boot.run.arguments=--server.port=18080 --proof.python.base-url=http://127.0.0.1:18081' > "$RUNNER_TEMP/java.log" 2>&1 &
+          setsid bash ./mvnw -B -q spring-boot:run '-Dspring-boot.run.arguments=--server.port=18080 --proof.python.base-url=http://127.0.0.1:18081' > "$RUNNER_TEMP/java.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/java.pid"
           cd ../frontend
           setsid npm run dev -- --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/vite.pid"
           for url in http://127.0.0.1:18081/health http://127.0.0.1:18080/actuator/health http://127.0.0.1:5173/; do
             ready=0
-            for attempt in $(seq 1 60); do
+            for attempt in $(seq 1 120); do
               if curl --fail --silent "$url" >/dev/null; then ready=1; break; fi
               sleep 1
             done
