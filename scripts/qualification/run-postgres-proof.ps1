@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 $safetyModule = Join-Path $PSScriptRoot 'PostgresProofSafety.psm1'
 Import-Module $safetyModule -Force
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path

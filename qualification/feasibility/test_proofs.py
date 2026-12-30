@@ -72,6 +72,33 @@ def test_forged_metadata_and_invalid_identifier_are_rejected(tmp_path):
         store.put(payload, invalid)
 
 
+def test_frozen_evidence_rejects_metadata_rebinding_and_allows_exact_repeat(tmp_path):
+    store = ScopedArtifactStore(tmp_path / "store")
+    payload = b"frozen"
+    original = store.put(payload, make_ref(), frozen=True)
+    assert store.put(payload, original, frozen=True) == original
+    rebound = EvidenceRef(**{**original.__dict__, "application_id": "app-b"})
+    with pytest.raises(FileExistsError, match="different content or metadata"):
+        store.put(payload, rebound, frozen=True)
+
+
+def test_conflicting_concurrent_workflow_results_accept_only_one(tmp_path):
+    workflow = DurableWorkflow(tmp_path / "workflow.sqlite")
+    workflow.submit("op-result-race")
+    fence = workflow.lease("op-result-race")
+
+    def record(result: str) -> str:
+        try:
+            return workflow.record_result("op-result-race", fence, result)
+        except PermissionError:
+            return "REJECTED"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(record, ("SIMULATED_COMPLETE", "UNKNOWN_EXTERNAL_OUTCOME")))
+    assert sum(outcome != "REJECTED" for outcome in outcomes) == 1
+    assert workflow.submit("op-result-race")["state"] in {"COMPLETED", "RECONCILE"}
+
+
 def test_research_and_operational_reads_do_not_cross_areas(tmp_path):
     store = ScopedArtifactStore(tmp_path / "store")
     operational_ref = store.put(b"ops", make_ref(""))
@@ -207,3 +234,13 @@ def test_bounded_observability_fixture_filters_scope_window_and_missing_signals(
     with pytest.raises(ValueError, match="reversed"):
         adapter.query(SignalQuery("app-a", "env-a", "2026-01-01T00:00:03+00:00",
                                   "2026-01-01T00:00:00+00:00", ("metric",)))
+
+
+def test_signal_order_uses_normalized_instants_for_mixed_offsets():
+    adapter = ScopedSignalAdapter((
+        ScopedSignal("later", "app-a", "env-a", "2026-01-01T02:00:00+02:00", "metric", "later"),
+        ScopedSignal("earlier", "app-a", "env-a", "2026-01-01T00:30:00+00:00", "metric", "earlier"),
+    ))
+    result = adapter.query(SignalQuery("app-a", "env-a", "2026-01-01T00:00:00+00:00",
+                                       "2026-01-01T01:00:00+00:00", ("metric",)))
+    assert [signal.signal_id for signal in result["signals"]] == ["later", "earlier"]

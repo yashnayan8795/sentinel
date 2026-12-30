@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sqlite3
 from typing import Iterator, Literal
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -48,9 +48,17 @@ class ScopedArtifactStore:
         area = "frozen-research" if frozen else "operational"
         target = self.root / area / digest / ref.evidence_id
         target.mkdir(parents=True, exist_ok=True)
-        (target / "payload").write_bytes(payload)
         stored = EvidenceRef(**{**ref.__dict__, "digest": digest})
         metadata = target / "metadata.json"
+        payload_path = target / "payload"
+        if frozen and (metadata.exists() or payload_path.exists()):
+            if not metadata.is_file() or not payload_path.is_file():
+                raise FileExistsError("frozen evidence record is incomplete and immutable")
+            existing = EvidenceRef(**json.loads(metadata.read_text(encoding="utf-8")))
+            if existing != stored or hashlib.sha256(payload_path.read_bytes()).hexdigest() != digest:
+                raise FileExistsError("frozen evidence identity already exists with different content or metadata")
+            return existing
+        payload_path.write_bytes(payload)
         temporary = target / "metadata.json.tmp"
         temporary.write_text(json.dumps(stored.__dict__, sort_keys=True), encoding="utf-8")
         temporary.replace(metadata)
@@ -151,15 +159,20 @@ class DurableWorkflow:
         if result not in {"SIMULATED_COMPLETE", "UNKNOWN_EXTERNAL_OUTCOME", "RETRYABLE_FAILURE"}:
             raise ValueError("unsupported simulated result")
         with self._transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT fence,state,attempts FROM operations WHERE operation_id=?", (operation_id,)).fetchone()
             if current is None or current[0] != fence or current[1] != "LEASED":
                 raise PermissionError("stale worker fence")
             attempts = current[2] + (1 if result == "RETRYABLE_FAILURE" else 0)
             if attempts > 3:
-                db.execute("UPDATE operations SET state='FAILED',attempts=?,outcome=? WHERE operation_id=?", (attempts, result, operation_id))
+                cursor = db.execute("UPDATE operations SET state='FAILED',attempts=?,outcome=? WHERE operation_id=? AND fence=? AND state='LEASED'", (attempts, result, operation_id, fence))
+                if cursor.rowcount != 1:
+                    raise PermissionError("stale worker fence")
                 return "FAILED"
             state = {"SIMULATED_COMPLETE": "COMPLETED", "UNKNOWN_EXTERNAL_OUTCOME": "RECONCILE", "RETRYABLE_FAILURE": "RETRY"}[result]
-            db.execute("UPDATE operations SET state=?,attempts=?,outcome=? WHERE operation_id=?", (state, attempts, result, operation_id))
+            cursor = db.execute("UPDATE operations SET state=?,attempts=?,outcome=? WHERE operation_id=? AND fence=? AND state='LEASED'", (state, attempts, result, operation_id, fence))
+            if cursor.rowcount != 1:
+                raise PermissionError("stale worker fence")
             return state
 
 
@@ -251,8 +264,14 @@ class ScopedSignalAdapter:
         self._signals = signals
 
     def query(self, request: SignalQuery) -> dict[str, object]:
-        start = datetime.fromisoformat(request.start)
-        end = datetime.fromisoformat(request.end)
+        def instant(value: str) -> datetime:
+            parsed = datetime.fromisoformat(value)
+            if parsed.utcoffset() is None:
+                raise ValueError("signal timestamps must include a timezone offset")
+            return parsed.astimezone(timezone.utc)
+
+        start = instant(request.start)
+        end = instant(request.end)
         if start > end:
             raise ValueError("query interval is reversed")
         selected = [
@@ -260,9 +279,9 @@ class ScopedSignalAdapter:
             if item.application_id == request.application_id
             and item.environment_id == request.environment_id
             and item.kind in request.kinds
-            and start <= datetime.fromisoformat(item.timestamp) <= end
+            and start <= instant(item.timestamp) <= end
         ]
-        selected.sort(key=lambda item: (item.timestamp, item.signal_id))
+        selected.sort(key=lambda item: (instant(item.timestamp), item.signal_id))
         present = {item.kind for item in selected}
         return {
             "signals": tuple(selected),
