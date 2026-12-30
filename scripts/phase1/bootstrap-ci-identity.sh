@@ -18,8 +18,8 @@ auth=(-H "Authorization: Bearer $admin_token" -H 'Content-Type: application/json
 
 create_user() {
   local username="$1" password="$2" role="$3" scopes="$4" user_id role_json
-  user_json=$(jq -n --arg username "$username" --arg scopes "$scopes" \
-    '{username:$username,enabled:true,attributes:{sentinel_scopes:[$scopes]}}')
+  user_json=$(jq -n --arg username "$username" --arg email "$username@sentinel.invalid" --arg scopes "$scopes" \
+    '{username:$username,email:$email,emailVerified:true,firstName:"Sentinel",lastName:$username,enabled:true,attributes:{sentinel_scopes:[$scopes]}}')
   curl --fail --silent --show-error -X POST "${auth[@]}" -d "$user_json" "$base/admin/realms/sentinel/users" >/dev/null
   user_id=$(curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/users?username=$username&exact=true" | jq -r '.[0].id')
   test -n "$user_id" && test "$user_id" != null
