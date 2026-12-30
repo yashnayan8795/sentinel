@@ -18,7 +18,7 @@ async function signIn(page: Page, username: string, password: string, expectedSc
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
-  await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   const claims = await page.evaluate(() => {
     const stored = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } })
       .find(value => value.access_token)?.access_token;
