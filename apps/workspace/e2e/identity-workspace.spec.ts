@@ -10,12 +10,25 @@ const auditor = process.env.SENTINEL_E2E_AUDITOR_USERNAME ?? "phase1-auditor";
 const auditorPassword = process.env.SENTINEL_E2E_AUDITOR_PASSWORD;
 
 async function signIn(page: Page, username: string, password: string, expectedScope = "phase1-demo:development") {
+  page.on("response", response => {
+    if (new URL(response.url()).pathname.startsWith("/api/v1/operations")) console.log(`E2E operations response: ${response.status()}`);
+  });
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
+  const claims = await page.evaluate(() => {
+    const stored = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } })
+      .find(value => value.access_token)?.access_token;
+    if (!stored) return { authenticated: false };
+    try {
+      const payload = JSON.parse(atob(stored.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown>;
+      return { authenticated: true, issuer: payload.iss, audience: payload.aud, scopes: payload.sentinel_scopes, roles: payload.realm_access };
+    } catch { return { authenticated: true, tokenClaimsReadable: false }; }
+  });
+  console.log(`E2E authenticated claims: ${JSON.stringify(claims)}`);
   await expect(page.getByText(expectedScope)).toBeVisible();
 }
 
