@@ -24,7 +24,7 @@ Initial intervention families are targeted bounded network latency, service unav
 
 ## Requirements and current status
 
-There are 56 FR identities (44 P0, 9 P1, 3 P2) and 18 NFR categories. The owner-approved Option B catalogue revision `0.1-review` is preserved as historical input; its conflicting per-ID bindings are not normative. The Phase 0 prompt supplies the concise original FR capability mappings. The current derived descriptions and criteria are incorporated in the normative catalogue and traceability matrix; they are not recovered historical wording. Original FR descriptions and exact NFR wording remain SOURCE_TEXT_PENDING (not recovered). Numeric performance and workload targets remain pending measured qualification. Parent M0.1 remains NOT ACCEPTED pending consolidated owner acceptance.
+There are 56 FR identities (44 P0, 9 P1, 3 P2) and 18 NFR categories. The owner approved the delivered M0 engineering foundation and accepted the PR #1 merge. This does not approve a particular changed M0.1-B catalogue hash; original FR descriptions and exact NFR wording remain SOURCE_TEXT_PENDING, and DOC-001 source-provenance review remains open. The currently derived descriptions and criteria remain documented in the normative catalogue and traceability matrix pending that review. M0.3 and QF-02 remain explicit prerequisites for M1.1; the owner approval does not promote qualification status. See the [Phase 0 handover](docs/traceability/PHASE_0_HANDOVER.md) for the current disposition.
 
 ## Operating constraints
 

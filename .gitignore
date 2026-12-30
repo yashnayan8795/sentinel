@@ -1,0 +1,40 @@
+# Python environments and generated test artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Java and Maven output
+target/
+
+# Node and frontend output
+node_modules/
+dist/
+coverage/
+
+# Local runtime output
+*.log
+*.tmp
+*.sqlite
+*.sqlite3
+*.db
+
+# Local secrets and environment overrides; examples remain trackable
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Local model weights and caches
+/models/
+/model-cache/
+*.gguf
+*.safetensors

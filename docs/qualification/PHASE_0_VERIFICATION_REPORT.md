@@ -2,7 +2,7 @@
 
 ## Scope and disposition
 
-This report consolidates available Phase 0 implementation and proof evidence on `phase0/qualification-review`. It is for review and does not self-accept Phase 0. M0.1/DOC-001 and G0 remain open; all QF-01 through QF-12 remain `NOT_TESTED`.
+This report consolidates available Phase 0 implementation and proof evidence from the merged PR #1 baseline. The owner has approved the delivered M0 engineering checkpoint and accepted the PR #1 merge. This is not a claim that unexecuted technical tests passed, does not accept an exact changed M0.1-B catalogue hash, and does not promote any QF gate. DOC-001 source provenance remains open; QF-01 through QF-12 remain `NOT_TESTED`.
 
 ## Verified evidence
 
@@ -20,7 +20,8 @@ On 2026-12-29, inventory reported 1,560,776 KiB free RAM (about 1.45 GiB) out of
 
 ## Remaining review and qualification work
 
-- All ten owner-supplied findings are tracked in the [PR #1 review findings ledger](../traceability/PR1_REVIEW_FINDINGS.md). REV-004 end-to-end Docker guard/cleanup verification and actual GitHub Actions execution remain pending.
+- REV-001 through REV-013 are tracked in the [PR #1 review findings ledger](../traceability/PR1_REVIEW_FINDINGS.md). REV-004 lifecycle verification remains open; REV-011 through REV-013 are open findings identified in the owner closeout instruction and checked against fixture code.
+- GitHub Actions run [52752899802](https://github.com/yashnayan8795/sentinel/actions/runs/52752899802) succeeded on main commit `d420fa1eb679783dcac5604abfdc4c6c81b86d9e`. Both `lightweight-qualification` (Ubuntu) and `windows-portability` succeeded. The Ubuntu Java suite skipped the PostgreSQL integration assumption because explicit database variables were absent; the run did not provision PostgreSQL or establish a PostgreSQL qualification pass. The workflow scope is docs links, Java tests, Python provider tests, M0.4 fixture tests, frontend tests/typecheck/build, and Windows PostgreSQL safety guard tests.
 - Repeat Qwen3 4B qualification only when fresh memory measurements demonstrate adequate headroom; unload the model after the single bounded run.
 - The in-app browser runtime returned an empty browser inventory, so a real browser session was unavailable. The five jsdom tests exercise frontend states but do not substitute for a live browser-to-Java/Python journey.
 - Five jsdom frontend tests and synthetic typed REG, scoped identity, and bounded signal-query fixtures pass. Production PostgreSQL REG/embedding/provenance, signed OIDC, real telemetry backends, protected evaluator isolation, measured resource pilot, and dedicated isolated lab remain open.

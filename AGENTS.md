@@ -23,3 +23,7 @@ These rules apply to work in this independent personal project. The approved bas
 ## Qualification and reporting
 
 Do not claim a qualification pass without recorded evidence, scope, operating limits, and review. Keep QF/FC/DOC statuses accurate. Report documentation checks separately from application tests; do not describe docs-only work as product testing. Research outcomes may be negative or inconclusive.
+
+## Qualification boundary
+
+Keep reusable qualification proofs, fixtures, scripts, dependencies, and evidence under `qualification/` and `scripts/qualification/`. Future production code must not import, package, or depend on qualification fixture implementations. Design and review separate production contracts and implementations; use qualification fixtures as evidence/test references only.

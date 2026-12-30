@@ -2,7 +2,7 @@
 
 ## Approval and source provenance
 
-The owner-authorized reconciled catalogue derives every FR description from the capability mapping in `SENTINEL_Phase_0_Master_Prompt.md` and approved project scope. The previous Option B revision `0.1-review` remains a historical approved input at its recorded hash; that approval does not make its conflicting per-ID bindings normative. The new descriptions and criteria are derived specifications, not recovered historical wording. See the [M0.1-B discrepancy resolution](traceability/M0.1_B_DISCREPANCY_RESOLUTION.md) and [execution ledger](traceability/PHASE_0_EXECUTION_LEDGER.md).
+The owner-authorized reconciled catalogue derives every FR description from capability mappings in the archived [Phase 0 master prompt](archive/phase-0/SENTINEL_Phase_0_Master_Prompt.md) and approved project scope. The previous Option B revision `0.1-review` remains a historical input; its earlier approval does not make conflicting per-ID bindings normative or approve the current candidate hash. The new descriptions and criteria are derived specifications, not recovered historical wording. See the [M0.1-B discrepancy resolution](traceability/M0.1_B_DISCREPANCY_RESOLUTION.md), [execution ledger](traceability/PHASE_0_EXECUTION_LEDGER.md), and [Phase 0 handover](traceability/PHASE_0_HANDOVER.md).
 
 All 56 original full FR descriptions remain `SOURCE_TEXT_PENDING` (not recovered). All 18 NFR category identities are confirmed; exact original NFR wording remains unrecovered. Each criterion below is planned evidence, not a test result. Implementation, verification, and acceptance states remain separate in the [traceability matrix](traceability/REQUIREMENTS_MATRIX.md).
 
