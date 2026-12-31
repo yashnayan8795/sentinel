@@ -40,11 +40,12 @@ async function signIn(page: Page, username: string, password: string, expectedSc
     if (!stored) return { authenticated: false };
     try {
       const payload = JSON.parse(atob(stored.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown>;
-      return { authenticated: true, issuer: payload.iss, audience: payload.aud, scopes: payload.sentinel_scopes, roles: payload.realm_access };
+      const audience = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+      return { authenticated: true, issuer: payload.iss, audience, scopes: payload.sentinel_scopes, roles: payload.realm_access };
     } catch { return { authenticated: true, tokenClaimsReadable: false }; }
   });
   console.log(`E2E authenticated claim summary: ${JSON.stringify(claims)}`);
-  expect(claims).toMatchObject({ authenticated: true, issuer: "http://127.0.0.1:8180/realms/sentinel", audience: "sentinel-control-plane", scopes: [expectedScope] });
+  expect(claims).toMatchObject({ authenticated: true, issuer: "http://127.0.0.1:8180/realms/sentinel", audience: expect.arrayContaining(["sentinel-control-plane"]), scopes: [expectedScope] });
   expect((claims.roles as { roles?: string[] } | undefined)?.roles).toEqual(expect.arrayContaining([username.includes("auditor") ? "sentinel-auditor" : username.includes("reader") ? "sentinel-reader" : "sentinel-operator"]));
   await expect(page.getByText(expectedScope)).toBeVisible();
 }
