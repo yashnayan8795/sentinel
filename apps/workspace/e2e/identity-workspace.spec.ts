@@ -188,8 +188,9 @@ test("invalid identity credentials produce a visible safe failure", async ({ pag
   await page.locator("#username").fill(operator);
   await page.locator("#password").fill("intentionally-invalid-credential");
   await page.locator("#kc-login").click();
-  await expect(page.locator("#input-error")).toBeVisible();
-  await expect(page.locator("#input-error")).not.toContainText("intentionally-invalid-credential");
+  const safeError = page.getByText(/invalid username or password/i);
+  await expect(safeError).toBeVisible();
+  await expect(safeError).not.toContainText("intentionally-invalid-credential");
 });
 
 test("real downstream timeout and unavailability return bounded gateway errors", async ({ page }) => {
