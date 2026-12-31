@@ -31,6 +31,8 @@ async function signIn(page: Page, username: string, password: string, expectedSc
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  expect(new URL(page.url()).search).toBe("");
   await expect.poll(() => tokenResponses.length).toBe(1);
   console.log(`E2E OIDC code exchange: ${JSON.stringify(tokenResponses)}`);
   expect(tokenResponses).toEqual([{ status: 200 }]);
@@ -216,9 +218,10 @@ test("real downstream timeout and unavailability return bounded gateway errors",
   } finally {
     process.kill(-pythonPid, "SIGCONT");
   }
-  await expect.poll(async () => page.evaluate(async () => (await fetch("/api/v1/runtime/ready")).status), { timeout: 10_000 }).toBe(200);
+  const token = await page.evaluate(() => Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token);
+  await expect.poll(async () => page.evaluate(async accessToken => (await fetch("/api/v1/runtime/ready", { headers: { Authorization: `Bearer ${accessToken}` } })).status, token), { timeout: 10_000 }).toBe(200);
   process.kill(-pythonPid, "SIGTERM");
-  await expect.poll(async () => page.evaluate(async () => (await fetch("/api/v1/runtime/ready")).status), { timeout: 10_000 }).toBe(503);
+  await expect.poll(async () => page.evaluate(async accessToken => (await fetch("/api/v1/runtime/ready", { headers: { Authorization: `Bearer ${accessToken}` } })).status, token), { timeout: 10_000 }).toBe(503);
   const unavailable = await page.evaluate(async () => {
     const token = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token;
     const response = await fetch("/api/v1/diagnostics", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ summary: "downstream-unavailable-check" }) });

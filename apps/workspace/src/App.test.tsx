@@ -23,6 +23,16 @@ const signedIn = {
 };
 
 describe("authenticated workspace", () => {
+  it("shows session-loading state until the identity lookup completes", async () => {
+    let finishLookup: ((user: null) => void) | undefined;
+    getUser.mockReturnValue(new Promise(resolve => { finishLookup = resolve; }));
+    render(<App />);
+    expect(screen.getByText("Checking your session…").getAttribute("aria-busy")).toBeNull();
+    expect(screen.getByText("Checking your session…").parentElement?.getAttribute("aria-busy")).toBe("true");
+    finishLookup?.(null);
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
   it("loads service and persisted operation status for the authenticated scope", async () => {
     getUser.mockResolvedValue(signedIn);
     const fetchMock = vi.fn().mockImplementation((path: string) => path.includes("operations")

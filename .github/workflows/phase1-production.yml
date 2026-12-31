@@ -182,7 +182,7 @@ jobs:
           export SENTINEL_MIGRATION_DB_PASSWORD="$SENTINEL_MIGRATION_PASSWORD"
           export SENTINEL_OIDC_ISSUER=http://127.0.0.1:8180/realms/sentinel
           export SENTINEL_OIDC_AUDIENCE=sentinel-control-plane
-          export SENTINEL_OPERATIONS_WORKER_ENABLED=true
+          export SENTINEL_OPERATION_WORKER_ENABLED=true
           setsid env SENTINEL_RUNTIME_BIND_ADDRESS=127.0.0.1 uv run --project apps/intelligence-runtime uvicorn sentinel_runtime.api:app --host 127.0.0.1 --port 8081 > "$RUNNER_TEMP/phase1-python.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/phase1-python.pid"
           echo "SENTINEL_PYTHON_PID=$(cat "$RUNNER_TEMP/phase1-python.pid")" >> "$GITHUB_ENV"
