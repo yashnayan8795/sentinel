@@ -12,7 +12,7 @@ The qualification and review findings retain separate ownership. REV-004 remains
 |---|---|---|
 | Control Plane | `apps/control-plane/`: Java 21, Spring Boot modular monolith, versioned API, configuration validation, correlation IDs, health/readiness, sanitized errors, PostgreSQL/Flyway operations, OIDC resource server, scope enforcement and audit | No experiment plan, approval/grant lifecycle, fault action or Phase 2 registry |
 | Intelligence Runtime | `apps/intelligence-runtime/`: Python 3.14, FastAPI, typed settings, diagnostics and deterministic provider/tool policy evaluation | No inference, retrieval, external provider call or tool execution |
-| Workspace | `apps/workspace/`: React/TypeScript, OIDC authorization code with PKCE, session-scoped token storage, operation and authorized audit views | No experiment plan or grant UI; real authenticated Chromium result awaits the current Actions run |
+| Workspace | `apps/workspace/`: React/TypeScript, OIDC authorization code with PKCE, session-scoped token storage, operation and authorized audit views, synthetic-only plan revision/reviewer fixture | The fixture creates no grant and cannot execute; owner milestone acceptance remains pending |
 | Fault Executor | `apps/fault-executor/` boundary documentation | No executable adapter or action |
 | Research Evaluator | `apps/research-evaluator/` boundary documentation | No dataset, label, evaluator asset or executable evaluation |
 | Shared contracts | `contracts/openapi/`, `contracts/schemas/` | Contracts cover the bounded Phase 1 APIs only |
@@ -25,16 +25,16 @@ The qualification and review findings retain separate ownership. REV-004 remains
 
 **Local verification:**
 
-- `apps/control-plane`: `./mvnw -B test` passed 13 tests total, 7 passed and 6 PostgreSQL integration cases skipped when the explicit integration environment was absent. Scope and issuer/audience/expiry validator tests ran; the skipped PostgreSQL cases were separately executed below.
+- `apps/control-plane`: `./mvnw -B test` passed 16 tests, with 8 PostgreSQL integration tests skipped when the explicit integration environment was absent. Scope and issuer/audience/expiry validator tests ran; the PostgreSQL cases were separately executed below.
 - `apps/intelligence-runtime`: `uv run --locked python -m pytest -q` passed 6 tests. Two upstream deprecation warnings were emitted. `uv build` is included in CI.
-- `apps/workspace`: `npm test` passed 5 tests; typecheck and production build passed; `npm audit --audit-level=moderate` reported zero vulnerabilities.
+- `apps/workspace`: `npm test` passed 9 tests; typecheck and production build passed; `npm audit --audit-level=moderate` reported zero vulnerabilities. Playwright discovers the real Chromium scenarios; final Actions execution is recorded below after completion.
 - Contract checks validate diagnostic, policy-decision and operation-view schemas from the shared `contracts/schemas/` files.
 
 ## M1.2 — Durable operations and PostgreSQL
 
 **Implementation:** `V1__platform_operations.sql` defines operations, attempts, and audit base storage; V2 adds exact application/environment scope; V3 adds attributable audit fields and explicitly revokes runtime update/delete/truncate. The migrator and runtime roles are distinct. The runtime role cannot run schema DDL or mutate audit rows. Claims use `FOR UPDATE SKIP LOCKED`, leases, retry limits, and monotonic fencing tokens. Operation submission is idempotent across target and scope fields.
 
-**Executed locally:** `scripts/phase1/test-postgres.ps1` used the owned Compose PostgreSQL 17 container, with all host HBA rules verified as `scram-sha-256`, and ran Maven with `SENTINEL_RUN_POSTGRES_INTEGRATION=1`. The full suite passed 13 tests: Java health/diagnostic tests, six PostgreSQL integration cases, two scope cases, and one issuer/audience/expiry validator case; zero failures, errors, or skips. The integration cases covered migrations, runtime DDL denial, audit immutability, idempotency conflict, eight concurrent claims with one winner, stale fencing, bounded retry, runtime role, and persisted operation identity. The harness then restarted PostgreSQL and the targeted persistence test passed with the same operation ID. The test harness does not remove the local named volume.
+**Executed locally:** `scripts/phase1/test-postgres.ps1` used a unique Compose project, an ephemeral loopback port, and a disposable PostgreSQL 17 volume, with all host HBA rules verified as `scram-sha-256`. The full suite passed 16 tests: Java health/diagnostic tests, eight PostgreSQL integration cases, two scope cases, and two issuer/audience/expiry validator cases; zero failures, errors, or skips. The PostgreSQL cases cover migrations, runtime DDL denial, audit immutability, idempotency conflict, eight concurrent claims with one winner, stale fencing, bounded retry, terminal expired final lease, scope-before-pagination, runtime role, and persisted operation identity. The harness restarted PostgreSQL and the targeted persistence test passed with the same operation ID. Its uniquely named project, volume, and network were removed; the persistent developer database was not targeted.
 
 The earlier first-run failures and fixes are recorded in the execution history: Windows supplied `Asia/Calcutta`, Flyway initially lacked Boot 4 auto-configuration and PostgreSQL module wiring, PostgreSQL 19 was unsupported by the selected Flyway version, a concurrency test had stale fixture rows, and the restart harness originally let test ordering delete its probe. The current pinned production proof uses PostgreSQL 17 and the corrected test harness.
 
@@ -44,13 +44,13 @@ The earlier first-run failures and fixes are recorded in the execution history: 
 
 **Synthetic verification:** Maven scope tests passed exact-pair, cross-application, cross-environment and missing-claim denial. Validator tests passed valid issuer/audience plus wrong-issuer, wrong-audience and expired-claim denials. The PostgreSQL proof verified an attributable scoped audit record and runtime update denial across synthetic approval, expiry, abort and unknown-outcome records. Python tests verified default-deny provider/tool behavior and all configured budgets.
 
-**Still required:** real Keycloak browser authentication, the browser-to-Java-to-Python diagnostic path, invalid-request handling, HTTP 401/403, role denial, cross-scope detail denial, logout, and token expiry are exercised by the `authenticated-browser` GitHub Actions job. Java diagnostic integration tests separately cover malformed upstream responses, runtime unavailability, and bounded timeout. QF-05 remains NOT_TESTED until real OIDC evidence and its acceptance disposition are recorded. FR-41/FR-43/FR-45 remain in progress; full future experiment grant/audit lifecycle remains M3.1/M3.4 work.
+**Verified:** [GitHub Actions run 52912426707](https://github.com/yashnayan8795/sentinel/actions/runs/52912426707) passed the real Keycloak PKCE browser flow, exact single token exchange per callback, signed scope/role checks, operator/reader/auditor boundaries, self-scope mutation denial, logout and different-user login, frontend expiry and post-skew expired-token rejection, invalid credentials/signature, real browser-to-Java-to-Python diagnostic, malformed request, bounded downstream timeout and unavailability. Unit validation covers wrong issuer and audience. QF-05 remains NOT_TESTED as a qualification gate until this evidence is reviewed and dispositioned by the owner. FR-41/FR-43/FR-45 remain in progress; full future experiment grant/audit lifecycle remains M3.1/M3.4 work.
 
 ## M1.4 — Authenticated workspace
 
-**Implemented:** PKCE sign-in and sign-out, protected operation status, exact-scope display, role-gated operation submission, 401 session handling, 403 denial handling, ten-second bounded polling with abort cleanup, and an audit table gated by the server-side auditor role. The only state-changing workspace operation is a persisted platform health check; no experiment plan or approval authority is present.
+**Implemented:** PKCE sign-in and sign-out, protected operation status, exact-scope display, role-gated operation submission, expiry handling independent of polling, ten-second bounded polling with abort cleanup, and an audit table gated by the server-side auditor role. A synthetic-only qualification fixture exposes exact revision identity and reviewer-only approve/reject choices; edits increment the revision and clear the fixture decision. It creates no grant and cannot execute operations. The only production state-changing workspace operation is a persisted platform health check.
 
-**Still required:** authenticated Chromium journey and the real persisted-operation, diagnostic bridge, cross-role, cross-scope, audit, logout and expiry assertions in GitHub Actions. FR-49's experiment-plan fixture/revision approval UI is not implemented; this workspace currently covers the Phase 1 authenticated operations foundation only. M1.4 is not yet verified or accepted.
+**Verified:** run 52912426707 passed the persisted-operation terminal state, diagnostic bridge, cross-role and cross-scope denials, scoped audit, logout/session replacement, token expiry, and synthetic plan fixture revision/reviewer authorization assertions. M1.4 implementation evidence is complete for this bounded scope; milestone acceptance remains reserved for owner review. M2.1 has not started.
 
 ## Resource limits
 
@@ -70,5 +70,7 @@ During the bounded local identity-profile check, Windows reported 16,832,090,112
 | QF-02 | Phase 0 browser/core evidence | PASS for bounded M0.3 scope; not reopened |
 | QF-03 | Real inference | NOT_TESTED; owner-approved conditional deferral remains active |
 | QF-05/QF-09 | Identity and durable-operation evidence | Executed evidence recorded; qualification gate acceptance remains pending |
+
+The final authenticated-browser and PostgreSQL lifecycle evidence is recorded in [PR #4 remediation evidence](PR4_REMEDIATION.md). QF-05 and QF-09 remain NOT_TESTED in the qualification ledger pending owner disposition; successful CI is evidence and does not self-accept those gates.
 
 The seven-phase, 30-primary-milestone roadmap and all 56 FR, 18 NFR, 134 decision identities, priority counts, qualification gates, and feasibility constraints remain unchanged. M2.1 has not started. M1.1–M1.4 acceptance decisions remain reserved for the project owner.

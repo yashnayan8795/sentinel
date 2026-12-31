@@ -31,6 +31,8 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | QF-11 | M5.1 | Protected evaluator/scoring and leakage tests | NOT_TESTED |
 | QF-12 | M0.2/M5.3 | Measured model/workload/disk/time/cost and evaluation feasibility | NOT_TESTED |
 
+Phase 1 technical evidence for QF-05 and QF-09 was executed in [GitHub Actions run 52912426707](https://github.com/yashnayan8795/sentinel/actions/runs/52912426707), including the real signed OIDC browser journey, scope and role denials, PostgreSQL lifecycle/concurrency/restart proofs, and terminal operation outcomes. The evidence and operating snapshot are recorded in [PR #4 remediation evidence](traceability/PR4_REMEDIATION.md). These gates remain NOT_TESTED pending the required owner qualification disposition; this ledger does not self-accept them.
+
 ## Constraints and open items
 
 | ID | Constraint / required disposition | Status |
