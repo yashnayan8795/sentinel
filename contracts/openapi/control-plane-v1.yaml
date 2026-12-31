@@ -1,0 +1,156 @@
+openapi: 3.1.0
+info:
+  title: SENTINEL Control Plane API
+  version: 1.0.0
+  description: Versioned bounded interfaces for the Phase 1 platform foundation.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/v1/health/live:
+    get:
+      operationId: getLiveness
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+  /api/v1/health/ready:
+    get:
+      operationId: getReadiness
+      responses:
+        '200':
+          description: Process can serve requests.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+  /api/v1/diagnostics:
+    post:
+      operationId: submitDiagnostic
+      parameters:
+        - in: header
+          name: X-Correlation-ID
+          required: false
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagnosticRequest' }
+      responses:
+        '200':
+          description: Bounded deterministic runtime response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosticResponse' }
+        '400':
+          description: Invalid request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '502':
+          description: Runtime contract failure.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '503':
+          description: Runtime unavailable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '504':
+          description: Runtime deadline exceeded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/v1/operations:
+    get:
+      operationId: listScopedOperations
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Persisted operations filtered by the exact application and environment scopes in the access token.
+          content:
+            application/json:
+              schema: { $ref: '../schemas/operation-list-v1.schema.json' }
+        '401': { description: Missing, invalid or expired token. }
+        '403': { description: Insufficient operation-reading role. }
+    post:
+      operationId: submitPlatformCheck
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - in: header
+          name: X-Correlation-ID
+          required: false
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/operation-submit-v1.schema.json' }
+      responses:
+        '202':
+          description: Persisted bounded platform check.
+          content:
+            application/json:
+              schema: { $ref: '../schemas/operation-view-v1.schema.json' }
+        '400': { description: Invalid operation request. }
+        '401': { description: Missing, invalid or expired token. }
+        '403': { description: Insufficient role or application/environment scope. }
+        '409': { description: Idempotency key reused for a different request. }
+  /api/v1/operations/{id}:
+    get:
+      operationId: getScopedOperation
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Persisted operation details inside the caller's exact scope.
+          content:
+            application/json:
+              schema: { $ref: '../schemas/operation-view-v1.schema.json' }
+        '401': { description: Missing, invalid or expired token. }
+        '403': { description: Insufficient operation-reading role. }
+        '404': { description: Missing or out-of-scope operation. }
+  /api/v1/audit:
+    get:
+      operationId: getScopedAudit
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Bounded append-only audit entries inside the caller's authorized scopes.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items: { $ref: '../schemas/audit-entry-v1.schema.json' }
+        '401': { description: Missing, invalid or expired token. }
+        '403': { description: Audit-reader role required. }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version]
+      properties:
+        status: { type: string, const: UP }
+        version: { type: string, const: v1 }
+    DiagnosticRequest:
+      $ref: ../schemas/diagnostic-request-v1.schema.json
+    DiagnosticResponse:
+      $ref: ../schemas/diagnostic-response-v1.schema.json
+    ApiError:
+      $ref: ../schemas/api-error-v1.schema.json

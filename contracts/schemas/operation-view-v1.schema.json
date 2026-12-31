@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/operation-view-v1.schema.json",
+  "title": "SENTINEL operation view v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operationId", "operationType", "target", "state", "applicationId", "environmentId", "attemptCount", "fencingToken", "createdAt", "updatedAt", "resultCode", "correlationId"],
+  "properties": {
+    "operationId": { "type": "string", "format": "uuid" },
+    "operationType": { "const": "platform-check" },
+    "target": { "enum": ["control-plane", "intelligence-runtime"] },
+    "state": { "enum": ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "UNKNOWN"] },
+    "applicationId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "environmentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "attemptCount": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "fencingToken": { "type": "integer", "minimum": 0 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "resultCode": { "type": ["string", "null"], "maxLength": 48 },
+    "correlationId": { "type": "string", "format": "uuid" }
+  }
+}

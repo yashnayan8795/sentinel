@@ -87,3 +87,98 @@ jobs:
           npm test
           npm run typecheck
           npm run build
+
+  browser-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: qualification/core/python/requirements.txt
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: qualification/core/frontend/package-lock.json
+      - name: Install Python proof dependencies
+        run: python -m pip install -r qualification/core/python/requirements.txt
+      - name: Install frontend dependencies
+        working-directory: qualification/core/frontend
+        run: npm ci
+      - name: Install Chromium
+        working-directory: qualification/core/frontend
+        run: npx playwright install --with-deps chromium
+      - name: Start qualification services
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd qualification/core/python
+          setsid env SENTINEL_E2E_FAILURE_CASES=1 python -m uvicorn app:app --host 127.0.0.1 --port 18081 > "$RUNNER_TEMP/python.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/python.pid"
+          cd ../java
+          setsid bash ./mvnw -B -q spring-boot:run '-Dspring-boot.run.arguments=--server.port=18080 --proof.python.base-url=http://127.0.0.1:18081' > "$RUNNER_TEMP/java.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/java.pid"
+          cd ../frontend
+          setsid npm run dev -- --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/vite.pid"
+          for url in http://127.0.0.1:18081/health http://127.0.0.1:18080/actuator/health http://127.0.0.1:5173/; do
+            ready=0
+            for attempt in $(seq 1 120); do
+              if curl --fail --silent "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then echo "Service readiness timeout: $url"; exit 1; fi
+          done
+      - name: Run browser integration
+        working-directory: qualification/core/frontend
+        run: npm run test:e2e
+      - name: Capture resource snapshot
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Browser job resource snapshot'
+            echo '```text'
+            free -b || true
+            df -B1 . || true
+            ps -eo pid,rss,comm | grep -E 'java|python|node|chrome' || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sanitize failure logs
+        if: failure()
+        shell: bash
+        run: |
+          for service in python java vite; do
+            source="$RUNNER_TEMP/$service.log"
+            if [ -f "$source" ]; then
+              sed -E 's/((password|token|secret|authorization)[=: ]+)[^ ,;]+/\1[REDACTED]/Ig' "$source" > "$RUNNER_TEMP/${service}-sanitized.log"
+            fi
+          done
+      - name: Upload sanitized browser artifacts and service logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qf02-browser-failure-${{ github.run_id }}
+          path: |
+            qualification/core/frontend/playwright-results/
+            qualification/core/frontend/playwright-report/
+            ${{ runner.temp }}/python-sanitized.log
+            ${{ runner.temp }}/java-sanitized.log
+            ${{ runner.temp }}/vite-sanitized.log
+          if-no-files-found: ignore
+      - name: Stop qualification services
+        if: always()
+        shell: bash
+        run: |
+          for service in vite java python; do
+            pidfile="$RUNNER_TEMP/$service.pid"
+            if [ -f "$pidfile" ]; then kill -- "-$(cat "$pidfile")" 2>/dev/null || true; fi
+          done

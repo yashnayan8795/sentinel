@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/operation-submit-v1.schema.json",
+  "title": "SENTINEL platform operation request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operationType", "target", "applicationId", "environmentId"],
+  "properties": {
+    "operationType": { "const": "platform-check" },
+    "target": { "enum": ["control-plane", "intelligence-runtime"] },
+    "applicationId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "environmentId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" }
+  }
+}

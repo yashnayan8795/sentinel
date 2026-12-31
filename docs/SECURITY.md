@@ -2,7 +2,7 @@
 
 ## Identity, authorization, and execution
 
-Keycloak OIDC and Spring Security are proposed candidates. Enforce least privilege and per-application/environment scopes, explicit access scopes, audit, and redaction. Exact-plan approval binds revision, target, environment, limits, validity, and approving identity. The executor independently validates the grant; any configuration change requires new approval.
+The Phase 1 Control Plane uses Keycloak OIDC and Spring Security with configurable issuer and audience, JWT validation, role mapping, stateless requests, and exact application/environment scope pairs. Durable audit storage derives actors from authenticated token subjects and denies runtime mutation. The workspace uses authorization code with PKCE and session-scoped storage. Current implementation and verification limits are recorded in [PHASE_1_IMPLEMENTATION.md](traceability/PHASE_1_IMPLEMENTATION.md). Exact-plan approval binds revision, target, environment, limits, validity, and approving identity. The executor independently validates the grant; any configuration change requires new approval.
 
 AI may use typed diagnostic interfaces only. It receives no arbitrary SQL, shell, URL, unrestricted network capability, execution credentials, or Docker socket. The deterministic Fault Executor is separately isolated and has no model dependency or AI privilege. A simulation must never perform live actions.
 
@@ -20,4 +20,4 @@ Protect evaluator labels, ground truth, model weights, credentials, and raw tele
 
 ## Threats and qualification
 
-Threats include unauthorized execution, plan substitution, cross-application/environment data access, prompt/tool manipulation, sensitive telemetry exposure, evaluator leakage, duplicate/restarted operations, and incomplete cleanup. Applicable qualification evidence is tracked in [QUALIFICATION.md](QUALIFICATION.md). No security or safety qualification has passed.
+Threats include unauthorized execution, plan substitution, cross-application/environment data access, prompt/tool manipulation, sensitive telemetry exposure, evaluator leakage, duplicate/restarted operations, and incomplete cleanup. Applicable qualification evidence is tracked in [QUALIFICATION.md](QUALIFICATION.md). Synthetic scope, token-claim, append-only audit and policy-budget tests passed. The owner reviewed the real Keycloak/browser role and scope denials; QF-05 is PASS for that bounded identity/access scope. QF-07/QF-08 and other future safety qualifications remain NOT_TESTED. No live execution is enabled; live fault actions remain disabled.

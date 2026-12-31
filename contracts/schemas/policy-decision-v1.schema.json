@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/policy-decision-v1.schema.json",
+  "title": "SENTINEL provider and tool policy decision v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "allowed", "reasonCode", "providerId", "toolId", "scope", "contextBudget", "concurrencyBudget", "deadlineBudgetMs"],
+  "properties": {
+    "apiVersion": { "const": "v1" },
+    "allowed": { "type": "boolean" },
+    "reasonCode": { "type": "string", "maxLength": 48 },
+    "providerId": { "type": "string", "maxLength": 80 },
+    "toolId": { "type": "string", "maxLength": 80 },
+    "scope": { "type": "string", "maxLength": 129 },
+    "contextBudget": { "type": "integer", "minimum": 1, "maximum": 8192 },
+    "concurrencyBudget": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "deadlineBudgetMs": { "type": "integer", "minimum": 100, "maximum": 30000 }
+  }
+}

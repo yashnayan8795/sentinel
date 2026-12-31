@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.local/contracts/operation-list-v1.schema.json",
+  "title": "SENTINEL operation list v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": { "items": { "type": "array", "maxItems": 50, "items": { "$ref": "./operation-view-v1.schema.json" } } }
+}

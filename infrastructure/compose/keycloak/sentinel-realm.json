@@ -1,0 +1,29 @@
+{
+  "realm": "sentinel",
+  "enabled": true,
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "accessTokenLifespan": 60,
+  "roles": {"realm": [{"name": "sentinel-reader"}, {"name": "sentinel-operator"}, {"name": "sentinel-auditor"}]},
+  "clients": [
+    {
+      "clientId": "sentinel-workspace",
+      "name": "SENTINEL Engineering Workspace",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://127.0.0.1:5173##http://127.0.0.1:4173"},
+      "redirectUris": ["http://127.0.0.1:5173/auth/callback", "http://127.0.0.1:4173/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:5173", "http://127.0.0.1:4173"],
+      "protocolMappers": [
+        {"name": "sentinel-control-plane-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": {"included.client.audience": "sentinel-control-plane", "id.token.claim": "false", "access.token.claim": "true"}},
+        {"name": "sentinel-scope-pairs", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper", "config": {"user.attribute": "sentinel_scopes", "claim.name": "sentinel_scopes", "jsonType.label": "String", "id.token.claim": "false", "access.token.claim": "true", "multivalued": "true"}}
+      ]
+    },
+    {"clientId": "sentinel-control-plane", "name": "SENTINEL Control Plane API", "enabled": true, "protocol": "openid-connect", "bearerOnly": true, "publicClient": false}
+  ]
+}

@@ -1,6 +1,6 @@
 # SENTINEL architecture baseline
 
-This is an approved-intent design, not an implemented architecture. Technology versions and compatibility remain subject to qualification. No services, schemas, migrations, or deployment configurations exist by virtue of this document.
+This file remains the approved architecture baseline. Technology choices stay within that design and continue through milestone review. The current Phase 1 implementation and its scoped verification evidence are recorded in [PHASE_1_IMPLEMENTATION.md](docs/traceability/PHASE_1_IMPLEMENTATION.md); this implementation record does not silently supersede approved architecture decisions.
 
 ## Proposed components and responsibilities
 

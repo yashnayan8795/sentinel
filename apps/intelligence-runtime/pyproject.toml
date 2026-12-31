@@ -1,0 +1,29 @@
+[project]
+name = "sentinel-intelligence-runtime"
+version = "0.1.0"
+description = "Bounded Python runtime foundation for SENTINEL."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi==0.162.5",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.12.0",
+  "uvicorn[standard]==0.58.0",
+]
+
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sentinel_runtime"]
+
+[dependency-groups]
+dev = ["fastjsonschema==2.21.2", "httpx==0.29.0", "pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"

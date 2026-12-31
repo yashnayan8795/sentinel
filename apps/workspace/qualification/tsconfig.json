@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["./main.tsx", "./QualificationPlanFixture.tsx", "../src/auth.ts", "../src/vite-env.d.ts"]
+}

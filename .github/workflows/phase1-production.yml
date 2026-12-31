@@ -1,0 +1,255 @@
+name: Phase 1 production foundations
+
+on:
+  push:
+    branches: [main, "phase1/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  java-control-plane:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: apps/control-plane/pom.xml
+      - run: bash ./mvnw -B test
+        working-directory: apps/control-plane
+
+  python-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+      - run: uv sync --locked && uv run python -m pytest -q && uv build
+        working-directory: apps/intelligence-runtime
+
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/workspace/package-lock.json
+      - run: npm ci && npm test && npm run typecheck && npm run build && npm audit --audit-level=moderate
+        working-directory: apps/workspace
+
+  postgres-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: apps/control-plane/pom.xml
+      - name: Start isolated PostgreSQL with SCRAM host authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > infrastructure/compose/.env <<EOF
+          SENTINEL_BOOTSTRAP_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_MIGRATION_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_RUNTIME_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_KEYCLOAK_ADMIN=sentinel-ci-admin
+          SENTINEL_KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_OPERATOR_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_READER_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_OTHER_OPERATOR_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_AUDITOR_PASSWORD=$(openssl rand -hex 24)
+          EOF
+          docker compose --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml up -d --wait
+          docker compose --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml exec -T postgres psql -U sentinel_bootstrap -d sentinel -Atc "SELECT bool_and(auth_method = 'scram-sha-256') FROM pg_hba_file_rules WHERE type LIKE 'host%'" | grep -qx t
+      - name: Run PostgreSQL migration, isolation, persistence and concurrency tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source ../../infrastructure/compose/.env
+          set +a
+          export SENTINEL_DB_URL=jdbc:postgresql://127.0.0.1:15432/sentinel
+          export SENTINEL_DB_USER=sentinel_runtime
+          export SENTINEL_DB_PASSWORD="$SENTINEL_RUNTIME_PASSWORD"
+          export SENTINEL_MIGRATION_DB_USER=sentinel_migrator
+          export SENTINEL_MIGRATION_DB_PASSWORD="$SENTINEL_MIGRATION_PASSWORD"
+          export SENTINEL_RUN_POSTGRES_INTEGRATION=1
+          ./mvnw -B test
+        working-directory: apps/control-plane
+      - name: Verify operation identity survives PostgreSQL restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source ../../infrastructure/compose/.env
+          set +a
+          export SENTINEL_DB_URL=jdbc:postgresql://127.0.0.1:15432/sentinel
+          export SENTINEL_DB_USER=sentinel_runtime
+          export SENTINEL_DB_PASSWORD="$SENTINEL_RUNTIME_PASSWORD"
+          export SENTINEL_MIGRATION_DB_USER=sentinel_migrator
+          export SENTINEL_MIGRATION_DB_PASSWORD="$SENTINEL_MIGRATION_PASSWORD"
+          export SENTINEL_RUN_POSTGRES_INTEGRATION=1
+          output=$(./mvnw -B -Dtest=PostgresOperationIntegrationTest#restartProbeRetainsStableOperationIdentity test 2>&1)
+          printf '%s\n' "$output"
+          probe=$(printf '%s\n' "$output" | sed -n 's/.*SENTINEL_RESTART_PROBE_ID=\([0-9a-f-]*\).*/\1/p' | tail -1)
+          test -n "$probe"
+          docker compose --env-file ../../infrastructure/compose/.env -f ../../infrastructure/compose/compose.yaml restart postgres
+          docker compose --env-file ../../infrastructure/compose/.env -f ../../infrastructure/compose/compose.yaml up -d --wait postgres
+          export SENTINEL_EXPECTED_RESTART_ID="$probe"
+          ./mvnw -B -Dtest=PostgresOperationIntegrationTest#restartProbeRetainsStableOperationIdentity test
+        working-directory: apps/control-plane
+      - if: always()
+        run: docker compose --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml down -v
+
+  authenticated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: apps/control-plane/pom.xml
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/workspace/package-lock.json
+      - name: Install production dependencies and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv sync --locked --project apps/intelligence-runtime
+          npm ci --prefix apps/workspace
+          npx --prefix apps/workspace playwright install --with-deps chromium
+      - name: Start isolated database and Keycloak
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > infrastructure/compose/.env <<EOF
+          SENTINEL_BOOTSTRAP_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_MIGRATION_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_RUNTIME_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_KEYCLOAK_ADMIN=sentinel-ci-admin
+          SENTINEL_KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_OPERATOR_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_READER_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_OTHER_OPERATOR_PASSWORD=$(openssl rand -hex 24)
+          SENTINEL_E2E_AUDITOR_PASSWORD=$(openssl rand -hex 24)
+          EOF
+          docker compose --profile identity --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml up -d --wait
+          set -a
+          source infrastructure/compose/.env
+          set +a
+          bash scripts/phase1/bootstrap-ci-identity.sh
+      - name: Start the real Python, Java and React services
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source infrastructure/compose/.env
+          set +a
+          export SENTINEL_DB_URL=jdbc:postgresql://127.0.0.1:15432/sentinel
+          export SENTINEL_DB_USER=sentinel_runtime
+          export SENTINEL_DB_PASSWORD="$SENTINEL_RUNTIME_PASSWORD"
+          export SENTINEL_MIGRATION_DB_USER=sentinel_migrator
+          export SENTINEL_MIGRATION_DB_PASSWORD="$SENTINEL_MIGRATION_PASSWORD"
+          export SENTINEL_OIDC_ISSUER=http://127.0.0.1:8180/realms/sentinel
+          export SENTINEL_OIDC_AUDIENCE=sentinel-control-plane
+          export SENTINEL_OPERATION_WORKER_ENABLED=true
+          setsid env SENTINEL_RUNTIME_BIND_ADDRESS=127.0.0.1 uv run --project apps/intelligence-runtime uvicorn sentinel_runtime.api:app --host 127.0.0.1 --port 8081 > "$RUNNER_TEMP/phase1-python.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/phase1-python.pid"
+          echo "SENTINEL_PYTHON_PID=$(cat "$RUNNER_TEMP/phase1-python.pid")" >> "$GITHUB_ENV"
+          setsid env JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./apps/control-plane/mvnw -B -q -f apps/control-plane/pom.xml spring-boot:run -Dspring-boot.run.arguments=--sentinel.operations.worker-enabled=true > "$RUNNER_TEMP/phase1-java.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/phase1-java.pid"
+          setsid env VITE_OIDC_AUTHORITY=http://127.0.0.1:8180/realms/sentinel npm --prefix apps/workspace run dev -- --port 5173 --strictPort > "$RUNNER_TEMP/phase1-workspace.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/phase1-workspace.pid"
+          docker compose --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml exec -T postgres pg_isready -U sentinel_runtime -d sentinel
+          for url in http://127.0.0.1:8180/realms/sentinel/.well-known/openid-configuration http://127.0.0.1:8081/health/ready http://127.0.0.1:8080/actuator/health/readiness http://127.0.0.1:5173/; do
+            ready=0
+            for attempt in $(seq 1 180); do
+              if curl --fail --silent "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then echo "Service readiness timeout: $url"; exit 1; fi
+          done
+      - name: Execute authenticated browser journey
+        working-directory: apps/workspace
+        shell: bash
+        run: |
+          set -a
+          source ../../infrastructure/compose/.env
+          set +a
+          npm run test:e2e
+        env:
+          SENTINEL_E2E_OPERATOR_USERNAME: phase1-operator
+          SENTINEL_E2E_READER_USERNAME: phase1-reader
+          SENTINEL_E2E_OTHER_OPERATOR_USERNAME: phase1-other-operator
+          SENTINEL_E2E_AUDITOR_USERNAME: phase1-auditor
+          SENTINEL_WORKSPACE_URL: http://127.0.0.1:5173
+      - name: Capture scoped resource snapshot
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Phase 1 authenticated browser resource snapshot'
+            echo '```text'
+            free -b || true
+            df -B1 . || true
+            docker stats --no-stream || true
+            ps -eo pid,rss,comm | grep -E 'java|python|node|chrome' || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sanitize failure logs
+        if: failure()
+        shell: bash
+        run: |
+          for service in java python workspace; do
+            source="$RUNNER_TEMP/phase1-$service.log"
+            if [ -f "$source" ]; then sed -E 's/((password|token|secret|authorization)[=: ]+)[^ ,;]+/\1[REDACTED]/Ig' "$source" > "$RUNNER_TEMP/phase1-$service-sanitized.log"; fi
+          done
+      - name: Upload browser traces and sanitized service logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-authenticated-browser-${{ github.run_id }}
+          path: |
+            apps/workspace/playwright-results/
+            apps/workspace/playwright-report/
+            ${{ runner.temp }}/phase1-*-sanitized.log
+          if-no-files-found: ignore
+      - name: Stop services and owned containers
+        if: always()
+        shell: bash
+        run: |
+          for service in workspace java python; do
+            pidfile="$RUNNER_TEMP/phase1-$service.pid"
+            if [ -f "$pidfile" ]; then kill -- "-$(cat "$pidfile")" 2>/dev/null || true; fi
+          done
+          docker compose --profile identity --env-file infrastructure/compose/.env -f infrastructure/compose/compose.yaml down -v || true
