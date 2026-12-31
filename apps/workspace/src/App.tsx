@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { AuditEntryV1, OperationViewV1 } from "./contracts";
 import { sentinelApi } from "./api";
 import { completeSignInCallback, identity, signIn, signOut, type User } from "./auth";
-import { QualificationPlanFixture } from "./QualificationPlanFixture";
 
 type ServiceState = "loading" | "ready" | "unavailable";
 
@@ -155,7 +154,6 @@ export function App() {
           {operationError ? <p role="alert">{operationError}</p> : operations.length === 0 ? <p className="empty">No persisted operations are available in your authorized scopes.</p> : <div className="table-wrap"><table><thead><tr><th>Operation</th><th>Target</th><th>Scope</th><th>Status</th><th>Attempts</th><th>Updated</th></tr></thead><tbody>{operations.map(operation => <tr key={operation.operationId}><td><code data-testid="operation-id">{operation.operationId}</code><small>{operation.operationType}</small></td><td>{operation.target}</td><td>{operation.applicationId} / {operation.environmentId}</td><td><span className="status">{operation.state}</span></td><td>{operation.attemptCount}</td><td>{new Date(operation.updatedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
         </section>
         {hasRole(user, "sentinel-auditor") && <section className="operations" id="evidence" aria-labelledby="audit-title"><div className="section-heading"><div><p className="eyebrow">GOVERNANCE</p><h2 id="audit-title">Audit events</h2></div><span>{auditEntries.length} records</span></div>{auditEntries.length === 0 ? <p className="empty">No audit events are available in your authorized scopes.</p> : <div className="table-wrap"><table><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Decision</th><th>Outcome</th><th>Correlation</th></tr></thead><tbody>{auditEntries.map(entry => <tr key={entry.eventId}><td>{new Date(entry.occurredAt).toLocaleString()}</td><td>{entry.actorId}</td><td>{entry.requestedAction}</td><td>{entry.authorizationDecision}</td><td>{entry.outcomeCode ?? "—"}</td><td><code>{entry.correlationId}</code></td></tr>)}</tbody></table></div>}</section>}
-        <QualificationPlanFixture canReview={hasRole(user, "sentinel-auditor")} />
       </>}
       {serviceState === "unavailable" && <p role="alert">The control plane could not be reached. Retry after service readiness is restored.</p>}
       <footer>Local-first foundation <span>·</span> Safety-sensitive actions are not available</footer>

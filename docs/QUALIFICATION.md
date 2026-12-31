@@ -22,16 +22,16 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | QF-02 | M0.3/M1.1 | Compatible core startup/build and real browser-to-Java-to-Python integration | PASS for recorded bounded M0.3 evidence under owner-authorized conditional Phase 0 acceptance |
 | QF-03 | M0.3/M5.3 | Structured reasoning quality, runtime/memory, frozen qualified model | NOT_TESTED |
 | QF-04 | M0.4/M4.1 | Typed REG, embedding and provenance integrity | NOT_TESTED |
-| QF-05 | M0.4/M1.3 | Scoped identity/access and denials | NOT_TESTED |
+| QF-05 | M0.4/M1.3 | Scoped identity/access and denials | PASS for owner-reviewed bounded M1.3 browser/authorization evidence; no experiment grant qualification implied |
 | QF-06 | M0.4/M2.2 | Scoped reproducible metrics/logs/traces | NOT_TESTED |
 | QF-07 | M3.3 | Dedicated isolated lab and independently restricted execution | NOT_TESTED |
 | QF-08 | M3.3 | Each approved fault family bounded applied/effect/cleanup; live disabled until qualified | NOT_TESTED |
-| QF-09 | M1.2/M3.4 | Duplicate/restart/reconciliation safety | NOT_TESTED |
+| QF-09 | M1.2/M3.4 | Duplicate/restart/reconciliation safety | NOT_TESTED overall; owner accepted bounded M1.2 persistence/operation evidence; M3.4 reconciliation remains open |
 | QF-10 | M2.3 | Frozen evidence replay integrity | NOT_TESTED |
 | QF-11 | M5.1 | Protected evaluator/scoring and leakage tests | NOT_TESTED |
 | QF-12 | M0.2/M5.3 | Measured model/workload/disk/time/cost and evaluation feasibility | NOT_TESTED |
 
-Phase 1 technical evidence for QF-05 and QF-09 was executed in [GitHub Actions run 52912426707](https://github.com/yashnayan8795/sentinel/actions/runs/52912426707), including the real signed OIDC browser journey, scope and role denials, PostgreSQL lifecycle/concurrency/restart proofs, and terminal operation outcomes. The evidence and operating snapshot are recorded in [PR #4 remediation evidence](traceability/PR4_REMEDIATION.md). These gates remain NOT_TESTED pending the required owner qualification disposition; this ledger does not self-accept them.
+Owner-reviewed Phase 1 evidence is recorded in [GitHub Actions run 52913765860](https://github.com/yashnayan8795/sentinel/actions/runs/52913765860) and [PR #4 remediation evidence](traceability/PR4_REMEDIATION.md). QF-05 is PASS for scoped OIDC identity, role and access-denial evidence. The owner accepts the QF-09 M1.2 slice for persistence across restart, idempotency, concurrent claims/fencing, bounded retry, and terminal operation state. QF-09 remains NOT_TESTED overall until M3.4 reconciliation, uncertain outcomes, experiment lifecycle and cleanup criteria are verified. QF-02 PASS, DOC-001 CLOSED, and the owner-approved conditional QF-03 deferral are unchanged.
 
 ## Constraints and open items
 

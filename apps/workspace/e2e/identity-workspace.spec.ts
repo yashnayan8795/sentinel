@@ -76,9 +76,33 @@ async function directReadStatus(page: Page, operationId: string) {
   }, operationId);
 }
 
+async function queueAndWaitForSubmittedOperation(page: Page): Promise<string> {
+  const submittedResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/v1/operations" && response.request().method() === "POST";
+  });
+  await page.getByRole("button", { name: "Queue platform check" }).click();
+  const submittedResponse = await submittedResponsePromise;
+  expect(submittedResponse.status()).toBe(202);
+  const submittedBody = await submittedResponse.json() as { operationId?: string };
+  expect(submittedBody.operationId).toMatch(/^[0-9a-f-]{36}$/i);
+  const submittedOperationId = submittedBody.operationId!;
+
+  const submittedIdCell = page.getByTestId("operation-id").filter({ hasText: submittedOperationId });
+  await expect(submittedIdCell).toHaveText(submittedOperationId);
+  const submittedRow = submittedIdCell.locator("xpath=ancestor::tr");
+  await expect(submittedRow.getByTestId("operation-id")).toHaveText(submittedOperationId);
+  await expect.poll(() => submittedRow.locator("td").nth(3).innerText(), { timeout: 20_000 }).toBe("SUCCEEDED");
+  return submittedOperationId;
+}
+
 test("operator authenticates, queues and reads a persisted operation, with server-side scope and audit denial", async ({ page }) => {
   await signIn(page, otherOperator, otherOperatorPassword ?? "", "unassigned-app:staging");
-  await expect(page.getByTestId("qualification-plan-fixture").getByRole("button", { name: "Approve fixture revision" })).toHaveCount(0);
+  await expect(page.getByTestId("qualification-plan-fixture")).toHaveCount(0);
+  await page.goto("/qualification/index.html");
+  await expect(page.getByRole("alert")).toContainText("authenticated auditor session is required");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Queue platform check" })).toBeVisible();
   const diagnostic = await page.evaluate(async () => {
     const token = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } })
       .find(value => value.access_token)?.access_token;
@@ -104,15 +128,14 @@ test("operator authenticates, queues and reads a persisted operation, with serve
   expect(invalidDiagnostic.body.code).toBe("INVALID_REQUEST");
   expect(invalidDiagnostic.body.message).toBe("The request is invalid.");
 
-  await page.getByRole("button", { name: "Queue platform check" }).click();
+  await queueAndWaitForSubmittedOperation(page);
   await expect(page.getByRole("table")).toContainText("unassigned-app / staging");
   const outOfScopeOperationId = await page.getByTestId("operation-id").first().innerText();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
   await signIn(page, operator, operatorPassword ?? "");
-  await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("SUCCEEDED", { timeout: 20_000 });
+  await queueAndWaitForSubmittedOperation(page);
   await expect(page.getByRole("table")).toContainText("phase1-demo / development");
   await expect(page.getByRole("table")).not.toContainText("unassigned-app / staging");
   expect(await directSubmitStatus(page, "unassigned-app", "development")).toBe(403);
@@ -144,14 +167,12 @@ test("reader can inspect scoped operations but cannot submit a state change", as
 
 test("auditor can read attributable events only inside the granted scope", async ({ page }) => {
   await signIn(page, otherOperator, otherOperatorPassword ?? "", "unassigned-app:staging");
-  await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("SUCCEEDED", { timeout: 20_000 });
+  await queueAndWaitForSubmittedOperation(page);
   const outOfScopeId = await page.getByTestId("operation-id").first().innerText();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await signIn(page, operator, operatorPassword ?? "");
-  await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
+  await queueAndWaitForSubmittedOperation(page);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await signIn(page, auditor, auditorPassword ?? "");
@@ -159,7 +180,10 @@ test("auditor can read attributable events only inside the granted scope", async
   await expect(page.getByRole("heading", { name: "Audit events" })).toBeVisible();
   await expect(page.getByRole("table").last()).toContainText("operation.submit");
   await expect(page.getByRole("table").last()).toContainText("ACCEPTED");
+  await expect(page.getByTestId("qualification-plan-fixture")).toHaveCount(0);
+  await page.goto("/qualification/index.html");
   const fixture = page.getByTestId("qualification-plan-fixture");
+  await expect(fixture).toBeVisible();
   const revisionBefore = await fixture.getByTestId("plan-revision").innerText();
   await fixture.getByRole("button", { name: "Approve fixture revision" }).click();
   await expect(fixture.getByRole("status")).toContainText(`APPROVED for ${revisionBefore}`);

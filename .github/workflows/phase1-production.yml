@@ -2,7 +2,7 @@ name: Phase 1 production foundations
 
 on:
   push:
-    branches: ["phase1/**"]
+    branches: [main, "phase1/**"]
   pull_request:
     branches: [main]
 

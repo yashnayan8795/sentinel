@@ -7,8 +7,8 @@ export function QualificationPlanFixture({ canReview }: { canReview: boolean }) 
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED" | null>(null);
   const revisionId = `plan-fixture-001-r${revision}`;
 
-  return <section className="operations" aria-labelledby="qualification-plan-title" data-testid="qualification-plan-fixture">
-    <div className="section-heading"><div><p className="eyebrow">QUALIFICATION FIXTURE · NO EXECUTION</p><h2 id="qualification-plan-title">Plan review</h2></div></div>
+  return <main className="main"><section className="operations" aria-labelledby="qualification-plan-title" data-testid="qualification-plan-fixture">
+    <div className="section-heading"><div><p className="eyebrow">QUALIFICATION FIXTURE · NO EXECUTION</p><h1 id="qualification-plan-title">Plan review</h1></div></div>
     <p>Exact plan revision: <code data-testid="plan-revision">{revisionId}</code></p>
     <label>Plan summary <input aria-label="Plan summary" value={summary} onChange={event => {
       setSummary(event.target.value);
@@ -22,5 +22,5 @@ export function QualificationPlanFixture({ canReview }: { canReview: boolean }) 
       <button type="button" onClick={() => setDecision("REJECTED")}>Reject fixture revision</button>
     </div> : <p>Review decisions are available to authorized auditors only.</p>}
     <p>Editing the plan creates a new visible revision and clears any prior fixture decision; a new grant would be required.</p>
-  </section>;
+  </section></main>;
 }
