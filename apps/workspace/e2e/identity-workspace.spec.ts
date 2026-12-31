@@ -112,7 +112,7 @@ test("operator authenticates, queues and reads a persisted operation, with serve
 
   await signIn(page, operator, operatorPassword ?? "");
   await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
+  await expect(page.getByRole("table")).toContainText("SUCCEEDED", { timeout: 20_000 });
   await expect(page.getByRole("table")).toContainText("phase1-demo / development");
   await expect(page.getByRole("table")).not.toContainText("unassigned-app / staging");
   expect(await directSubmitStatus(page, "unassigned-app", "development")).toBe(403);
@@ -145,7 +145,7 @@ test("reader can inspect scoped operations but cannot submit a state change", as
 test("auditor can read attributable events only inside the granted scope", async ({ page }) => {
   await signIn(page, otherOperator, otherOperatorPassword ?? "", "unassigned-app:staging");
   await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
+  await expect(page.getByRole("table")).toContainText("SUCCEEDED", { timeout: 20_000 });
   const outOfScopeId = await page.getByTestId("operation-id").first().innerText();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

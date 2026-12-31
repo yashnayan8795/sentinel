@@ -186,7 +186,7 @@ jobs:
           setsid env SENTINEL_RUNTIME_BIND_ADDRESS=127.0.0.1 uv run --project apps/intelligence-runtime uvicorn sentinel_runtime.api:app --host 127.0.0.1 --port 8081 > "$RUNNER_TEMP/phase1-python.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/phase1-python.pid"
           echo "SENTINEL_PYTHON_PID=$(cat "$RUNNER_TEMP/phase1-python.pid")" >> "$GITHUB_ENV"
-          setsid env JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./apps/control-plane/mvnw -B -q -f apps/control-plane/pom.xml spring-boot:run > "$RUNNER_TEMP/phase1-java.log" 2>&1 &
+          setsid env JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./apps/control-plane/mvnw -B -q -f apps/control-plane/pom.xml spring-boot:run -Dspring-boot.run.arguments=--sentinel.operations.worker-enabled=true > "$RUNNER_TEMP/phase1-java.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/phase1-java.pid"
           setsid env VITE_OIDC_AUTHORITY=http://127.0.0.1:8180/realms/sentinel npm --prefix apps/workspace run dev -- --port 5173 --strictPort > "$RUNNER_TEMP/phase1-workspace.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/phase1-workspace.pid"
