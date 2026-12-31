@@ -4,11 +4,15 @@ import { identity } from "../src/auth";
 import { QualificationPlanFixture } from "./QualificationPlanFixture";
 import "../src/style.css";
 
-function hasAuditorRole(value: unknown): boolean {
-  if (!value || typeof value !== "object" || !("realm_access" in value)) return false;
-  const access = value.realm_access;
-  return access !== null && typeof access === "object" && "roles" in access
-    && Array.isArray(access.roles) && access.roles.includes("sentinel-auditor");
+function hasAuditorRole(accessToken: string): boolean {
+  try {
+    const segment = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims: unknown = JSON.parse(window.atob(segment.padEnd(Math.ceil(segment.length / 4) * 4, "=")));
+    if (!claims || typeof claims !== "object" || !("realm_access" in claims)) return false;
+    const access = claims.realm_access;
+    return access !== null && typeof access === "object" && "roles" in access
+      && Array.isArray(access.roles) && access.roles.includes("sentinel-auditor");
+  } catch { return false; }
 }
 
 function QualificationPage() {
@@ -19,7 +23,7 @@ function QualificationPage() {
     let active = true;
     void identity.getUser().then(user => {
       if (!active) return;
-      setCanReview(Boolean(user && !user.expired && hasAuditorRole(user.profile)));
+      setCanReview(Boolean(user && !user.expired && hasAuditorRole(user.access_token)));
       setReady(true);
     }).catch(() => { if (active) setReady(true); });
     return () => { active = false; };
