@@ -131,6 +131,13 @@ test("reader can inspect scoped operations but cannot submit a state change", as
   await signIn(page, reader, readerPassword ?? "");
   await expect(page.getByRole("button", { name: "Queue platform check" })).toHaveCount(0);
   expect(await directSubmitStatus(page, "phase1-demo", "development")).toBe(403);
+  const token = await page.evaluate(() => Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token);
+  expect(token).toBeTruthy();
+  const scopeEdit = await page.request.post("http://127.0.0.1:8180/realms/sentinel/account", {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    data: { attributes: { sentinel_scopes: ["unassigned-app:staging"] } },
+  });
+  expect([400, 403]).toContain(scopeEdit.status());
 });
 
 test("auditor can read attributable events only inside the granted scope", async ({ page }) => {
