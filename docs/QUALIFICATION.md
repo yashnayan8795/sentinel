@@ -31,7 +31,7 @@ M0.4 synthetic feasibility evidence is recorded in [architecture and integration
 | QF-11 | M5.1 | Protected evaluator/scoring and leakage tests | NOT_TESTED |
 | QF-12 | M0.2/M5.3 | Measured model/workload/disk/time/cost and evaluation feasibility | NOT_TESTED |
 
-Owner-reviewed Phase 1 evidence is recorded in [GitHub Actions run 52913765860](https://github.com/yashnayan8795/sentinel/actions/runs/52913765860) and [PR #4 remediation evidence](traceability/PR4_REMEDIATION.md). QF-05 is PASS for scoped OIDC identity, role and access-denial evidence. The owner accepts the QF-09 M1.2 slice for persistence across restart, idempotency, concurrent claims/fencing, bounded retry, and terminal operation state. QF-09 remains NOT_TESTED overall until M3.4 reconciliation, uncertain outcomes, experiment lifecycle and cleanup criteria are verified. QF-02 PASS, DOC-001 CLOSED, and the owner-approved conditional QF-03 deferral are unchanged.
+Owner-reviewed Phase 1 evidence is recorded in [GitHub Actions run 52917739372](https://github.com/yashnayan8795/sentinel/actions/runs/52917739372) and [PR #4 remediation evidence](traceability/PR4_REMEDIATION.md). QF-05 is PASS for scoped OIDC identity, role and access-denial evidence. The owner accepts the QF-09 M1.2 slice for persistence across restart, idempotency, concurrent claims/fencing, bounded retry, and terminal operation state. QF-09 remains NOT_TESTED overall until M3.4 reconciliation, uncertain outcomes, experiment lifecycle and cleanup criteria are verified. QF-02 PASS, DOC-001 CLOSED, and the owner-approved conditional QF-03 deferral are unchanged.
 
 ## Constraints and open items
 
