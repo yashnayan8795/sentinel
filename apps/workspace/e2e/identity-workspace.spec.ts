@@ -10,11 +10,16 @@ const auditor = process.env.SENTINEL_E2E_AUDITOR_USERNAME ?? "phase1-auditor";
 const auditorPassword = process.env.SENTINEL_E2E_AUDITOR_PASSWORD;
 
 async function signIn(page: Page, username: string, password: string, expectedScope = "phase1-demo:development") {
+  const tokenResponses: Array<{ status: number; error?: string }> = [];
   page.on("response", response => {
     const url = new URL(response.url());
     if (url.pathname.startsWith("/api/v1/operations")) console.log(`E2E operations response: ${response.status()}`);
-    if (url.pathname.includes("/protocol/openid-connect/") && response.status() >= 400)
-      console.log(`E2E identity response: ${url.pathname} ${response.status()}`);
+    if (url.pathname.endsWith("/protocol/openid-connect/token")) {
+      void response.json().catch(() => ({})).then((body: { error?: string }) => {
+        const allowed = new Set(["invalid_grant", "invalid_request", "unauthorized_client", "invalid_scope", "invalid_client"]);
+        tokenResponses.push({ status: response.status(), ...(allowed.has(body.error ?? "") ? { error: body.error } : {}) });
+      });
+    }
   });
   page.on("console", message => {
     if (message.type() === "error" && message.text().startsWith("SENTINEL authentication initialization failed:"))
@@ -26,6 +31,9 @@ async function signIn(page: Page, username: string, password: string, expectedSc
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect.poll(() => tokenResponses.length).toBe(1);
+  console.log(`E2E OIDC code exchange: ${JSON.stringify(tokenResponses)}`);
+  expect(tokenResponses).toEqual([{ status: 200 }]);
   const claims = await page.evaluate(() => {
     const stored = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } })
       .find(value => value.access_token)?.access_token;
@@ -35,7 +43,9 @@ async function signIn(page: Page, username: string, password: string, expectedSc
       return { authenticated: true, issuer: payload.iss, audience: payload.aud, scopes: payload.sentinel_scopes, roles: payload.realm_access };
     } catch { return { authenticated: true, tokenClaimsReadable: false }; }
   });
-  console.log(`E2E authenticated claims: ${JSON.stringify(claims)}`);
+  console.log(`E2E authenticated claim summary: ${JSON.stringify(claims)}`);
+  expect(claims).toMatchObject({ authenticated: true, issuer: "http://127.0.0.1:8180/realms/sentinel", audience: "sentinel-control-plane", scopes: [expectedScope] });
+  expect((claims.roles as { roles?: string[] } | undefined)?.roles).toEqual(expect.arrayContaining([username.includes("auditor") ? "sentinel-auditor" : username.includes("reader") ? "sentinel-reader" : "sentinel-operator"]));
   await expect(page.getByText(expectedScope)).toBeVisible();
 }
 
@@ -65,6 +75,7 @@ async function directReadStatus(page: Page, operationId: string) {
 
 test("operator authenticates, queues and reads a persisted operation, with server-side scope and audit denial", async ({ page }) => {
   await signIn(page, otherOperator, otherOperatorPassword ?? "", "unassigned-app:staging");
+  await expect(page.getByTestId("qualification-plan-fixture").getByRole("button", { name: "Approve fixture revision" })).toHaveCount(0);
   const diagnostic = await page.evaluate(async () => {
     const token = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } })
       .find(value => value.access_token)?.access_token;
@@ -98,9 +109,11 @@ test("operator authenticates, queues and reads a persisted operation, with serve
 
   await signIn(page, operator, operatorPassword ?? "");
   await page.getByRole("button", { name: "Queue platform check" }).click();
-  await expect(page.getByRole("table")).toContainText("QUEUED");
+  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
   await expect(page.getByRole("table")).toContainText("phase1-demo / development");
+  await expect(page.getByRole("table")).not.toContainText("unassigned-app / staging");
   expect(await directSubmitStatus(page, "unassigned-app", "development")).toBe(403);
+  expect(await directSubmitStatus(page, "phase1-demo", "staging")).toBe(403);
   expect(await directReadStatus(page, outOfScopeOperationId)).toBe(404);
   const restrictedAuditStatus = await page.evaluate(async () => {
     const saved = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } });
@@ -120,17 +133,42 @@ test("reader can inspect scoped operations but cannot submit a state change", as
 });
 
 test("auditor can read attributable events only inside the granted scope", async ({ page }) => {
+  await signIn(page, otherOperator, otherOperatorPassword ?? "", "unassigned-app:staging");
+  await page.getByRole("button", { name: "Queue platform check" }).click();
+  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
+  const outOfScopeId = await page.getByTestId("operation-id").first().innerText();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await signIn(page, operator, operatorPassword ?? "");
+  await page.getByRole("button", { name: "Queue platform check" }).click();
+  await expect(page.getByRole("table")).toContainText("SUCCEEDED");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await signIn(page, auditor, auditorPassword ?? "");
+  expect(await directReadStatus(page, outOfScopeId)).toBe(404);
   await expect(page.getByRole("heading", { name: "Audit events" })).toBeVisible();
   await expect(page.getByRole("table").last()).toContainText("operation.submit");
   await expect(page.getByRole("table").last()).toContainText("ACCEPTED");
+  const fixture = page.getByTestId("qualification-plan-fixture");
+  const revisionBefore = await fixture.getByTestId("plan-revision").innerText();
+  await fixture.getByRole("button", { name: "Approve fixture revision" }).click();
+  await expect(fixture.getByRole("status")).toContainText(`APPROVED for ${revisionBefore}`);
+  await fixture.getByRole("textbox", { name: "Plan summary" }).fill("Changed synthetic limits require new review.");
+  await expect(fixture.getByTestId("plan-revision")).not.toHaveText(revisionBefore);
+  await expect(fixture.getByRole("status")).toHaveCount(0);
+  await expect(fixture).toContainText("a new grant would be required");
 });
 
 test("expired access token is rejected and the workspace returns to sign-in", async ({ page }) => {
   test.setTimeout(100_000);
   await signIn(page, reader, readerPassword ?? "");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible({ timeout: 85_000 });
-  await expect(page.getByRole("alert")).toContainText("session expired");
+  const oldToken = await page.evaluate(() => Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token);
+  expect(oldToken).toBeTruthy();
+  const exp = await page.evaluate(token => Number(JSON.parse(atob(token!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp), oldToken);
+  await expect(page.getByRole("alert")).toContainText("session expired", { timeout: Math.max(10_000, exp * 1000 - Date.now() + 8_000) });
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  const status = await page.evaluate(async token => (await fetch("/api/v1/operations", { headers: { Authorization: `Bearer ${token}` } })).status, oldToken);
+  expect(status).toBe(401);
 });
 
 test("invalid bearer credentials are rejected by the Control Plane", async ({ page }) => {
@@ -140,4 +178,43 @@ test("invalid bearer credentials are rejected by the Control Plane", async ({ pa
     return response.status;
   });
   expect(status).toBe(401);
+});
+
+test("invalid identity credentials produce a visible safe failure", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.locator("#username").fill(operator);
+  await page.locator("#password").fill("intentionally-invalid-credential");
+  await page.locator("#kc-login").click();
+  await expect(page.locator("#input-error")).toBeVisible();
+  await expect(page.locator("#input-error")).not.toContainText("intentionally-invalid-credential");
+});
+
+test("real downstream timeout and unavailability return bounded gateway errors", async ({ page }) => {
+  test.setTimeout(30_000);
+  const pythonPid = Number(process.env.SENTINEL_PYTHON_PID);
+  expect(Number.isInteger(pythonPid) && pythonPid > 0).toBe(true);
+  await signIn(page, operator, operatorPassword ?? "");
+  process.kill(pythonPid, "SIGSTOP");
+  try {
+    const timed = await page.evaluate(async () => {
+      const token = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token;
+      const started = performance.now();
+      const response = await fetch("/api/v1/diagnostics", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ summary: "bounded-timeout-check" }) });
+      return { status: response.status, elapsedMs: performance.now() - started };
+    });
+    expect(timed.status).toBe(504);
+    expect(timed.elapsedMs).toBeLessThan(6_000);
+  } finally {
+    process.kill(pythonPid, "SIGCONT");
+  }
+  await expect.poll(async () => page.evaluate(async () => (await fetch("/api/v1/runtime/ready")).status), { timeout: 10_000 }).toBe(200);
+  process.kill(pythonPid, "SIGTERM");
+  await expect.poll(async () => page.evaluate(async () => (await fetch("/api/v1/runtime/ready")).status), { timeout: 10_000 }).toBe(503);
+  const unavailable = await page.evaluate(async () => {
+    const token = Object.values(sessionStorage).map(value => { try { return JSON.parse(value) as { access_token?: string }; } catch { return {}; } }).find(value => value.access_token)?.access_token;
+    const response = await fetch("/api/v1/diagnostics", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ summary: "downstream-unavailable-check" }) });
+    return response.status;
+  });
+  expect(unavailable).toBe(503);
 });

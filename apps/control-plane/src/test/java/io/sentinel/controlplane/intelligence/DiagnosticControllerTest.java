@@ -21,10 +21,13 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.context.annotation.Import;
+import io.sentinel.controlplane.TestSecurityConfiguration;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(TestSecurityConfiguration.class)
 class DiagnosticControllerTest {
     private static HttpServer runtime;
     private static ExecutorService runtimeExecutor;

@@ -19,9 +19,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.dao.DataAccessException;
+import org.springframework.context.annotation.Import;
+import io.sentinel.controlplane.TestSecurityConfiguration;
 
 @SpringBootTest
 @ActiveProfiles("integration")
+@Import(TestSecurityConfiguration.class)
 @EnabledIfEnvironmentVariable(named = "SENTINEL_RUN_POSTGRES_INTEGRATION", matches = "1")
 class PostgresOperationIntegrationTest {
     @Autowired OperationService operations;
@@ -85,6 +88,38 @@ class PostgresOperationIntegrationTest {
         assertTrue(operations.claimNext("failure-worker").isEmpty());
         assertEquals("FAILED", operations.find(queued.operationId()).orElseThrow().state());
         assertNotNull(jdbc.queryForObject("SELECT count(*) FROM sentinel.operation_attempt WHERE operation_id = ?", Integer.class, queued.operationId()));
+    }
+
+    @Test
+    void expiredFinalAttemptBecomesTerminalFailedWithUnknownAttemptOutcome() {
+        String key = "expired-final-" + UUID.randomUUID();
+        var queued = operations.submit(key, "control-plane", "test-app", "test-env");
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var claim = operations.claimNext("retry-worker").orElseThrow();
+            assertTrue(operations.fail(claim, "CHECK_UNAVAILABLE"));
+        }
+        var finalClaim = operations.claimNext("final-worker").orElseThrow();
+        jdbc.update("UPDATE sentinel.operation SET lease_until = clock_timestamp() - interval '1 second' WHERE operation_id = ?", queued.operationId());
+
+        assertTrue(operations.claimNext("recovery-worker").isEmpty());
+        var failed = operations.find(queued.operationId()).orElseThrow();
+        assertEquals("FAILED", failed.state());
+        assertEquals("LEASE_EXPIRED_FINAL_ATTEMPT", failed.resultCode());
+        assertEquals("UNKNOWN", jdbc.queryForObject("SELECT state FROM sentinel.operation_attempt WHERE operation_id = ? AND fencing_token = ?", String.class,
+                queued.operationId(), finalClaim.fencingToken()));
+    }
+
+    @Test
+    void scopesAreAppliedBeforeTheRecentOperationsLimit() {
+        String visibleKey = "visible-old-" + UUID.randomUUID();
+        var visible = operations.submit(visibleKey, "control-plane", "test-app", "test-env");
+        for (int index = 0; index < 55; index++) {
+            operations.submit("out-of-scope-" + UUID.randomUUID(), "control-plane", "other-app", "other-env");
+        }
+
+        var scoped = operations.recentForScopes(List.of("test-app:test-env"));
+        assertEquals(1, scoped.size());
+        assertEquals(visible.operationId(), scoped.getFirst().operationId());
     }
 
     @Test

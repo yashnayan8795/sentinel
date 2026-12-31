@@ -16,6 +16,13 @@ admin_token=$(curl --fail --silent --show-error --data-urlencode client_id=admin
 test -n "$admin_token" && test "$admin_token" != null
 auth=(-H "Authorization: Bearer $admin_token" -H 'Content-Type: application/json')
 
+scope_attribute=$(jq -n '{name:"sentinel_scopes",displayName:"SENTINEL authorized application and environment scopes",multivalued:true,permissions:{view:["admin"],edit:["admin"]},validations:{pattern:{pattern:"^[a-z0-9][a-z0-9_-]{1,63}:[a-z0-9][a-z0-9_-]{1,63}$"},multivalued:{min:1,max:64}}}')
+profile=$(curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/users/profile")
+profile=$(jq --argjson scope_attribute "$scope_attribute" '.attributes = ((.attributes // []) | map(select(.name != "sentinel_scopes")) + [$scope_attribute])' <<< "$profile")
+curl --fail --silent --show-error -X PUT "${auth[@]}" --data-binary "$profile" "$base/admin/realms/sentinel/users/profile" >/dev/null
+verified_profile=$(curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/users/profile")
+jq -e '.attributes[] | select(.name == "sentinel_scopes" and .multivalued == true and .permissions.view == ["admin"] and .permissions.edit == ["admin"])' <<< "$verified_profile" >/dev/null
+
 create_user() {
   local username="$1" password="$2" role="$3" scopes="$4" user_id role_json
   user_json=$(jq -n --arg username "$username" --arg email "$username@sentinel.invalid" --arg scopes "$scopes" \
@@ -28,6 +35,10 @@ create_user() {
   role_json=$(curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/roles/$role")
   curl --fail --silent --show-error -X POST "${auth[@]}" -d "[$role_json]" \
     "$base/admin/realms/sentinel/users/$user_id/role-mappings/realm" >/dev/null
+  curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/users/$user_id" |
+    jq -e --arg scope "$scopes" '.attributes.sentinel_scopes == [$scope]' >/dev/null
+  curl --fail --silent --show-error "${auth[@]}" "$base/admin/realms/sentinel/users/$user_id/role-mappings/realm/composite" |
+    jq -e --arg role "$role" 'any(.[]; .name == $role)' >/dev/null
 }
 
 create_user phase1-operator "$SENTINEL_E2E_OPERATOR_PASSWORD" sentinel-operator phase1-demo:development

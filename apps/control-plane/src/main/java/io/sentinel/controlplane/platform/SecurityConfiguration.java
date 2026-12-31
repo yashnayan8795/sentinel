@@ -5,6 +5,7 @@ import io.sentinel.controlplane.api.ApiError;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,7 +27,8 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -60,13 +62,6 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    @Profile("test | integration")
-    SecurityFilterChain testSecurity(HttpSecurity http, CorrelationIdFilter correlationIdFilter) throws Exception {
-        return http.csrf(csrf -> csrf.disable()).addFilterBefore(correlationIdFilter, SecurityContextHolderFilter.class)
-                .authorizeHttpRequests(requests -> requests.anyRequest().permitAll()).build();
-    }
-
-    @Bean
     FilterRegistrationBean<CorrelationIdFilter> correlationFilterRegistration(CorrelationIdFilter filter) {
         FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
@@ -78,8 +73,9 @@ public class SecurityConfiguration {
     JwtDecoder jwtDecoder(@Value("${sentinel.security.issuer-uri}") String issuer,
                           @Value("${sentinel.security.audience}") String audience) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).build();
-        OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(issuer);
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerValidator, audienceValidator(audience)));
+        OAuth2TokenValidator<Jwt> issuerValidator = new JwtIssuerValidator(issuer);
+        OAuth2TokenValidator<Jwt> timestampValidator = new JwtTimestampValidator(Duration.ofSeconds(5));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerValidator, timestampValidator, audienceValidator(audience)));
         return decoder;
     }
 

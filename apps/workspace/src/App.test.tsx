@@ -1,19 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 
-const { getUser, removeUser, signIn, signOut } = vi.hoisted(() => ({
-  getUser: vi.fn(), removeUser: vi.fn(), signIn: vi.fn(), signOut: vi.fn(),
+const { getUser, removeUser, signIn, signOut, completeSignInCallback } = vi.hoisted(() => ({
+  getUser: vi.fn(), removeUser: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), completeSignInCallback: vi.fn(),
 }));
 
 vi.mock("./auth", () => ({
   identity: { getUser, removeUser, signinRedirectCallback: vi.fn() },
-  signIn,
+  signIn, completeSignInCallback,
   signOut,
 }));
 
 import { App } from "./App";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); window.history.replaceState({}, "", "/"); });
 
 const signedIn = {
   access_token: "synthetic-test-token",
@@ -53,5 +54,15 @@ describe("authenticated workspace", () => {
     getUser.mockResolvedValue(null);
     render(<App />);
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
+  it("shows a safe visible message when OIDC callback processing fails and clears callback parameters", async () => {
+    window.history.pushState({}, "", "/auth/callback?code=synthetic-private-code&state=synthetic-state");
+    completeSignInCallback.mockRejectedValue(new Error("synthetic token exchange failure"));
+    render(<StrictMode><App /></StrictMode>);
+    expect((await screen.findByRole("alert")).textContent).toContain("Sign-in could not be completed. Try again.");
+    expect(window.location.pathname).toBe("/");
+    expect(window.location.search).toBe("");
+    expect(screen.queryByText("synthetic-private-code")).toBeNull();
   });
 });

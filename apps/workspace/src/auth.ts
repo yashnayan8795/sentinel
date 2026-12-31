@@ -15,6 +15,25 @@ export const identity = new UserManager({
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
 });
 
+export function singleFlight<T>(work: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => {
+    if (!pending) pending = Promise.resolve().then(work);
+    return pending;
+  };
+}
+
+const redirectCallback = singleFlight(async () => {
+  try {
+    return await identity.signinRedirectCallback();
+  } finally {
+    if (window.location.pathname === "/auth/callback") {
+      window.history.replaceState({}, document.title, "/");
+    }
+  }
+});
+
 export const signIn = () => identity.signinRedirect();
 export const signOut = () => identity.signoutRedirect();
+export const completeSignInCallback = redirectCallback;
 export type { User };

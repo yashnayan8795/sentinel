@@ -4,16 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 
 class SecurityConfigurationTest {
     @Test
     void validatesIssuerAudienceAndExpirationClaims() {
         var issuerValidator = JwtValidators.createDefaultWithIssuer("https://identity.example/realms/sentinel");
         var audienceValidator = SecurityConfiguration.audienceValidator("sentinel-control-plane");
+        var timestampValidator = new JwtTimestampValidator(Duration.ZERO);
         Jwt valid = token("https://identity.example/realms/sentinel", List.of("sentinel-control-plane"), Instant.now().plusSeconds(60));
         Jwt wrongIssuer = token("https://attacker.example/realms/sentinel", List.of("sentinel-control-plane"), Instant.now().plusSeconds(60));
         Jwt wrongAudience = token("https://identity.example/realms/sentinel", List.of("other-api"), Instant.now().plusSeconds(60));
@@ -23,7 +26,16 @@ class SecurityConfigurationTest {
         assertFalse(audienceValidator.validate(valid).hasErrors());
         assertTrue(issuerValidator.validate(wrongIssuer).hasErrors());
         assertTrue(audienceValidator.validate(wrongAudience).hasErrors());
-        assertTrue(issuerValidator.validate(expired).hasErrors());
+        assertTrue(timestampValidator.validate(expired).hasErrors());
+    }
+
+    @Test
+    void appliesOnlyFiveSecondsOfClockSkewToExpiredTokens() {
+        var validator = new JwtTimestampValidator(Duration.ofSeconds(5));
+        Jwt withinSkew = token("https://identity.example/realms/sentinel", List.of("sentinel-control-plane"), Instant.now().minusSeconds(3));
+        Jwt beyondSkew = token("https://identity.example/realms/sentinel", List.of("sentinel-control-plane"), Instant.now().minusSeconds(8));
+        assertFalse(validator.validate(withinSkew).hasErrors());
+        assertTrue(validator.validate(beyondSkew).hasErrors());
     }
 
     private static Jwt token(String issuer, List<String> audience, Instant expiresAt) {

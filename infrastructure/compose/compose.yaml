@@ -11,7 +11,7 @@ services:
       SENTINEL_MIGRATION_PASSWORD: ${SENTINEL_MIGRATION_PASSWORD:?Set SENTINEL_MIGRATION_PASSWORD in your local .env}
       SENTINEL_RUNTIME_PASSWORD: ${SENTINEL_RUNTIME_PASSWORD:?Set SENTINEL_RUNTIME_PASSWORD in your local .env}
     ports:
-      - "127.0.0.1:15432:5432"
+      - "127.0.0.1:${SENTINEL_PG_PORT:-15432}:5432"
     volumes:
       - sentinel-postgres17-data:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro

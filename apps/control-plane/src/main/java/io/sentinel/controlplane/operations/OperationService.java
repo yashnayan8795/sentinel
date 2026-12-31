@@ -75,8 +75,39 @@ public class OperationService {
                 """, OperationService::operation);
     }
 
+    @Transactional(readOnly = true)
+    public List<Operation> recentForScopes(List<String> scopes) {
+        List<String[]> pairs = scopes.stream().map(scope -> scope.split(":", -1))
+                .filter(pair -> pair.length == 2 && pair[0].matches("[a-z0-9][a-z0-9_-]{1,63}")
+                        && pair[1].matches("[a-z0-9][a-z0-9_-]{1,63}"))
+                .distinct().toList();
+        if (pairs.isEmpty()) return List.of();
+        String predicates = String.join(" OR ", java.util.Collections.nCopies(pairs.size(),
+                "(application_id = ? AND environment_id = ?)"));
+        List<Object> parameters = pairs.stream().flatMap(pair -> java.util.Arrays.stream(pair)).map(value -> (Object) value).toList();
+        return jdbc.query("""
+                SELECT operation_id, operation_type, operation_target, application_id, environment_id, state, attempt_count, fencing_token,
+                       created_at, updated_at, result_code
+                FROM sentinel.operation WHERE %s ORDER BY created_at DESC, operation_id DESC LIMIT 50
+                """.formatted(predicates), OperationService::operation, parameters.toArray());
+    }
+
     @Transactional
     public Optional<Claim> claimNext(String workerId) {
+        List<UUID> exhausted = jdbc.query("""
+                UPDATE sentinel.operation
+                SET state = 'FAILED', result_code = 'LEASE_EXPIRED_FINAL_ATTEMPT', lease_owner = NULL,
+                    lease_until = NULL, updated_at = clock_timestamp()
+                WHERE state = 'RUNNING' AND lease_until <= clock_timestamp() AND attempt_count >= max_attempts
+                RETURNING operation_id
+                """, (rs, row) -> rs.getObject("operation_id", UUID.class));
+        for (UUID operationId : exhausted) {
+            jdbc.update("""
+                    UPDATE sentinel.operation_attempt
+                    SET state = 'UNKNOWN', error_code = 'LEASE_EXPIRED_FINAL_ATTEMPT', completed_at = clock_timestamp()
+                    WHERE operation_id = ? AND state = 'RUNNING'
+                    """, operationId);
+        }
         List<Operation> candidates = jdbc.query("""
                 SELECT operation_id, operation_type, operation_target, application_id, environment_id, state, attempt_count, fencing_token,
                        created_at, updated_at, result_code

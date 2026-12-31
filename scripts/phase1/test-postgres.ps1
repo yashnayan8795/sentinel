@@ -8,6 +8,11 @@ $values = @{}
 foreach ($line in Get-Content -LiteralPath $envFile) {
     if ($line -match '^([A-Z0-9_]+)=(.*)$') { $values[$Matches[1]] = $Matches[2] }
 }
+$portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$portProbe.Start()
+$integrationPort = ([System.Net.IPEndPoint]$portProbe.LocalEndpoint).Port
+$portProbe.Stop()
+$projectName = 'sentinel-it-' + [Guid]::NewGuid().ToString('N').Substring(0, 10)
 foreach ($name in @('SENTINEL_KEYCLOAK_ADMIN','SENTINEL_KEYCLOAK_ADMIN_PASSWORD')) {
     if (-not $values.ContainsKey($name)) {
         $value = if ($name -eq 'SENTINEL_KEYCLOAK_ADMIN') { 'sentinel-dev-admin' } else { [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N') }
@@ -16,7 +21,7 @@ foreach ($name in @('SENTINEL_KEYCLOAK_ADMIN','SENTINEL_KEYCLOAK_ADMIN_PASSWORD'
     }
 }
 
-$names = @('SENTINEL_BOOTSTRAP_PASSWORD','SENTINEL_MIGRATION_PASSWORD','SENTINEL_RUNTIME_PASSWORD','SENTINEL_DB_URL','SENTINEL_DB_USER','SENTINEL_DB_PASSWORD','SENTINEL_MIGRATION_DB_USER','SENTINEL_MIGRATION_DB_PASSWORD','SENTINEL_RUN_POSTGRES_INTEGRATION','SENTINEL_EXPECTED_RESTART_ID','JAVA_TOOL_OPTIONS')
+$names = @('SENTINEL_BOOTSTRAP_PASSWORD','SENTINEL_MIGRATION_PASSWORD','SENTINEL_RUNTIME_PASSWORD','SENTINEL_PG_PORT','SENTINEL_DB_URL','SENTINEL_DB_USER','SENTINEL_DB_PASSWORD','SENTINEL_MIGRATION_DB_USER','SENTINEL_MIGRATION_DB_PASSWORD','SENTINEL_RUN_POSTGRES_INTEGRATION','SENTINEL_EXPECTED_RESTART_ID','JAVA_TOOL_OPTIONS')
 $previous = @{}
 foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 
@@ -24,7 +29,8 @@ try {
     $env:SENTINEL_BOOTSTRAP_PASSWORD = $values['SENTINEL_BOOTSTRAP_PASSWORD']
     $env:SENTINEL_MIGRATION_PASSWORD = $values['SENTINEL_MIGRATION_PASSWORD']
     $env:SENTINEL_RUNTIME_PASSWORD = $values['SENTINEL_RUNTIME_PASSWORD']
-    $env:SENTINEL_DB_URL = 'jdbc:postgresql://127.0.0.1:15432/sentinel'
+    $env:SENTINEL_PG_PORT = [string]$integrationPort
+    $env:SENTINEL_DB_URL = "jdbc:postgresql://127.0.0.1:$integrationPort/sentinel"
     $env:SENTINEL_DB_USER = 'sentinel_runtime'
     $env:SENTINEL_DB_PASSWORD = $values['SENTINEL_RUNTIME_PASSWORD']
     $env:SENTINEL_MIGRATION_DB_USER = 'sentinel_migrator'
@@ -32,7 +38,7 @@ try {
     $env:SENTINEL_RUN_POSTGRES_INTEGRATION = '1'
     $env:JAVA_TOOL_OPTIONS = '-Duser.timezone=UTC'
 
-    $compose = @('--env-file', $envFile, '-f', (Join-Path $repositoryRoot 'infrastructure\compose\compose.yaml'))
+    $compose = @('-p', $projectName, '--env-file', $envFile, '-f', (Join-Path $repositoryRoot 'infrastructure\compose\compose.yaml'))
     docker compose @compose up -d --wait
     if ($LASTEXITCODE -ne 0) { throw 'The owned PostgreSQL service did not become healthy.' }
 
@@ -68,6 +74,9 @@ try {
         if ($secondExitCode -ne 0) { throw 'The operation identity did not survive the database restart.' }
     } finally { Pop-Location }
 } finally {
+    if ($compose) {
+        docker compose @compose down -v | Out-Null
+    }
     foreach ($name in $names) {
         if ($null -eq $previous[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
         else { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }

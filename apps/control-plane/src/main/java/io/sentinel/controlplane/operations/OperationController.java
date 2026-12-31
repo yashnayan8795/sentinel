@@ -74,8 +74,7 @@ public class OperationController {
             String[] pair = scope.split(":", 2);
             if (pair.length == 2) recordDecision(authentication, "operation.list", "allowed", pair[0], pair[1], null, correlationId, "READ");
         }
-        return new OperationList(operations.recent().stream()
-                .filter(value -> scopeAccess.permits(authentication, value.applicationId(), value.environmentId()))
+        return new OperationList(operations.recentForScopes(scopeAccess.scopes(authentication)).stream()
                 .map(value -> view(value, correlationId)).toList());
     }
 
