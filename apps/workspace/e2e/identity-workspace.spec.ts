@@ -167,6 +167,7 @@ test("expired access token is rejected and the workspace returns to sign-in", as
   const exp = await page.evaluate(token => Number(JSON.parse(atob(token!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp), oldToken);
   await expect(page.getByRole("alert")).toContainText("session expired", { timeout: Math.max(10_000, exp * 1000 - Date.now() + 8_000) });
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.waitForTimeout(Math.max(0, exp * 1000 + 6_000 - Date.now()));
   const status = await page.evaluate(async token => (await fetch("/api/v1/operations", { headers: { Authorization: `Bearer ${token}` } })).status, oldToken);
   expect(status).toBe(401);
 });
